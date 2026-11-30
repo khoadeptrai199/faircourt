@@ -159,6 +159,22 @@ export const copy = {
     cancelTitle: (n: number) => `Cancel match ${n}?`,
     cancelBody: 'No set is counted. Players go back to Ready.',
     matchConflict: 'This match changed. The board was refreshed.',
+    // Host skill assessment (owner approved the copy table 2026-11-30, design section 7).
+    assess: 'Set level',
+    assessTitle: (name: string) => `Level for ${name}`,
+    band1: 'Level 1 · Starter',
+    band2: 'Level 2 · Developing',
+    band3: 'Level 3 · Steady',
+    band4: 'Level 4 · Strong',
+    statusObserved: 'Observed',
+    statusConfirmed: 'Confirmed',
+    noteLabel: 'Private note (optional)',
+    noteHint: 'Serve/return, rally, movement, positioning. Only you see this.',
+    noteCount: (n: number) => `${n}/300`,
+    save: 'Save',
+    cancel: 'Cancel',
+    assessConflict:
+      "This player can't be changed now. The board was refreshed.",
   },
   matchReview: {
     title: 'Suggested matches',

@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
-import { changeAttendance, getHostBoard } from '../../api/host'
+import {
+  changeAttendance,
+  getHostBoard,
+  recordAssessment,
+} from '../../api/host'
 import { ApiError } from '../../api/errors'
 import { cancelMatch, finishMatch, startMatch } from '../../api/matches'
 import type {
   AttendanceState,
   AttendanceTarget,
   HostBoard,
+  HostBoardPlayer,
+  RecordAssessment,
 } from '../../api/types'
 import BackHomeLink from '../../components/BackHomeLink'
 import Button from '../../components/Button'
@@ -17,6 +23,7 @@ import Logo from '../../components/Logo'
 import { copy } from '../../copy/en'
 import { useAsync } from '../../hooks/useAsync'
 import { useMutation, type MutationState } from '../../hooks/useMutation'
+import AssessPanel from './AssessPanel'
 import CourtActions, { type MatchAction } from './CourtActions'
 import GameStrip from './GameStrip'
 import PlayerList from './PlayerList'
@@ -70,7 +77,11 @@ export default function HostBoardPage() {
   const [actingMatchId, setActingMatchId] = useState<string | null>(null)
   const [actingAction, setActingAction] = useState<MatchAction | null>(null)
   const { status: matchStatus } = matchChange
-  const { reload } = board
+  const { reload, refresh: refreshBoard } = board
+  const assess = useMutation(recordAssessment)
+  const [assessId, setAssessId] = useState<string | null>(null)
+  const { status: assessStatus } = assess
+  const { reset: resetAssess } = assess
 
   // One change at a time: every action button is disabled while one is saving. After a change (or a 409) the
   // board is read again.
@@ -80,6 +91,37 @@ export default function HostBoardPage() {
   useEffect(() => {
     if (matchStatus === 'success' || matchStatus === 'conflict') reload()
   }, [matchStatus, reload])
+
+  useEffect(() => {
+    // refresh() keeps the dialog and the typed form mounted; reload() would show the loading state.
+    if (assessStatus === 'conflict' || assessStatus === 'error') refreshBoard()
+  }, [assessStatus, refreshBoard])
+
+  const onAssess = (player: HostBoardPlayer) => {
+    resetAssess()
+    setAssessId(player.attendanceId)
+  }
+  // Only an explicit Cancel / Escape resets the mutation; the dialog closing by itself never does.
+  const onAssessCancel = () => {
+    setAssessId(null)
+    resetAssess()
+  }
+  const onAssessSave = async (body: RecordAssessment) => {
+    const saved = await assess.run({ gameId, body })
+    if (saved) {
+      setAssessId(null)
+      resetAssess()
+      // refresh() keeps the board mounted, so closing the dialog returns focus to the row's "Set level" button.
+      refreshBoard()
+    }
+  }
+  const onAssessRetry = () => {
+    resetAssess()
+    refreshBoard()
+  }
+  const assessFailure =
+    assess.status === 'error' ? statusOf(assess.error) : null
+  const assessForbidden = assess.status === 'error' && isForbidden(assess.error)
 
   const onMatchAction = (matchId: string, action: MatchAction) => {
     setActingMatchId(matchId)
@@ -109,6 +151,7 @@ export default function HostBoardPage() {
   const refresh = () => {
     reset()
     resetMatch()
+    resetAssess()
     reload()
   }
 
@@ -119,7 +162,11 @@ export default function HostBoardPage() {
       </header>
       <main className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 pt-2 pb-6 md:px-6 md:pt-3">
         {(() => {
-          if (changeFailure === 401 || matchFailure === 401) {
+          if (
+            changeFailure === 401 ||
+            matchFailure === 401 ||
+            assessFailure === 401
+          ) {
             return (
               <Navigate
                 to={`/login?next=${encodeURIComponent(`/host/games/${gameId}`)}`}
@@ -127,7 +174,8 @@ export default function HostBoardPage() {
               />
             )
           }
-          if (changeForbidden || matchForbidden) return <Forbidden />
+          if (changeForbidden || matchForbidden || assessForbidden)
+            return <Forbidden />
           switch (board.status) {
             case 'loading':
               return (
@@ -144,7 +192,13 @@ export default function HostBoardPage() {
                   onRefresh={refresh}
                   change={change}
                   matchChange={matchChange}
-                  busy={changeStatus === 'saving' || matchStatus === 'saving'}
+                  assess={assess}
+                  assessId={assessId}
+                  busy={
+                    changeStatus === 'saving' ||
+                    matchStatus === 'saving' ||
+                    assessStatus === 'saving'
+                  }
                   savingId={changeStatus === 'saving' ? changingId : null}
                   matchSavingId={
                     matchStatus === 'saving' ? actingMatchId : null
@@ -154,6 +208,10 @@ export default function HostBoardPage() {
                   }
                   onChange={onChange}
                   onMatchAction={onMatchAction}
+                  onAssess={onAssess}
+                  onAssessSave={onAssessSave}
+                  onAssessCancel={onAssessCancel}
+                  onAssessRetry={onAssessRetry}
                 />
               )
             case 'error':
@@ -214,27 +272,56 @@ function Board({
   onRefresh,
   change,
   matchChange,
+  assess,
+  assessId,
   busy,
   savingId,
   matchSavingId,
   matchSavingAction,
   onChange,
   onMatchAction,
+  onAssess,
+  onAssessSave,
+  onAssessCancel,
+  onAssessRetry,
 }: {
   board: HostBoard
   onRefresh: () => void
   change: MutationState<unknown>
   matchChange: MutationState<unknown>
+  assess: MutationState<unknown>
+  assessId: string | null
   busy: boolean
   savingId: string | null
   matchSavingId: string | null
   matchSavingAction: MatchAction | null
   onChange: (attendanceId: string, state: AttendanceTarget) => void
   onMatchAction: (matchId: string, action: MatchAction) => void
+  onAssess: (player: HostBoardPlayer) => void
+  onAssessSave: (body: RecordAssessment) => void
+  onAssessCancel: () => void
+  onAssessRetry: () => void
 }) {
   const { game, players, courts, asOf } = board
   const names = new Map(players.map((p) => [p.attendanceId, p.displayName]))
   const nameOf = (id: string) => names.get(id) ?? ''
+  const assessPlayer = players.find((p) => p.attendanceId === assessId) ?? null
+  const assessView = (() => {
+    switch (assess.status) {
+      case 'conflict':
+        return { conflict: true, failed: false }
+      case 'error':
+        return { conflict: false, failed: true }
+      case 'idle':
+      case 'saving':
+      case 'success':
+        return { conflict: false, failed: false }
+      default: {
+        const unreachable: never = assess
+        return unreachable
+      }
+    }
+  })()
   const ready = players.filter((p) => p.state === 'READY')
   const needed = game.matchFormat === 'DOUBLES' ? 4 : 2
   const readyNote =
@@ -295,6 +382,15 @@ function Board({
           }
         }
       })()}
+      <AssessPanel
+        player={assessPlayer}
+        saving={assess.status === 'saving'}
+        conflict={assessView.conflict}
+        failed={assessView.failed}
+        onRetry={onAssessRetry}
+        onSave={onAssessSave}
+        onCancel={onAssessCancel}
+      />
       {game.state === 'CLOSED' && (
         <p
           id="host-board-closed-note"
@@ -350,6 +446,7 @@ function Board({
           busy={busy}
           savingId={savingId}
           onChange={onChange}
+          onAssess={onAssess}
         />
       </div>
 
@@ -365,6 +462,7 @@ function Board({
             busy={busy}
             savingId={savingId}
             onChange={onChange}
+            onAssess={onAssess}
           />
         ))}
       </div>

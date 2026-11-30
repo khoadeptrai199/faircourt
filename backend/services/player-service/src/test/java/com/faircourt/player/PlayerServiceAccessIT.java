@@ -80,6 +80,19 @@ class PlayerServiceAccessIT {
     }
 
     @Test
+    void assessmentRouteIsInternalAndOpenForPostOnly() throws Exception {
+        String path = "/internal/v1/players/" + java.util.UUID.randomUUID() + "/assessments";
+
+        // Opened by Host skill assessment. An empty body is 400 from the route, never 401 from the security chain.
+        assertThat(send("POST", path).statusCode()).isEqualTo(400);
+        assertThat(send("GET", path).statusCode()).isEqualTo(401);
+        assertThat(send("PUT", path).statusCode()).isEqualTo(401);
+        assertThat(send("DELETE", path).statusCode()).isEqualTo(401);
+        assertThat(send("POST", path + "/extra").statusCode()).isEqualTo(401);
+        assertThat(send("POST", "/api/v1/players/x/assessments").statusCode()).isEqualTo(401);
+    }
+
+    @Test
     void routesNoFeatureOpenedAre401JsonWithoutASession() throws Exception {
         for (String path : new String[] {"/api/v1/anything", "/internal/v1/anything"}) {
             for (String method : new String[] {"GET", "POST"}) {

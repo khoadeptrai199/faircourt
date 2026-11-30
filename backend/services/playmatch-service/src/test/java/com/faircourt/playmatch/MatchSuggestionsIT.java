@@ -621,6 +621,22 @@ class MatchSuggestionsIT {
 
     // ---- TC-20, TC-21, TC-22 ---------------------------------------------------------------------------------
 
+    /** Host skill assessment, TC-13: a level changed in player-service is used by the very next suggestion. */
+    @Test
+    void aLevelChangedInPlayerServiceIsUsedByTheNextSuggestion() throws Exception {
+        UUID game = insertGame(1, "SINGLES", "OPEN");
+        ready(game, "1");
+        Row assessed = ready(game, "4");
+
+        JsonNode before = json(hostSuggest(game)).get("suggestions").get(0);
+        PLAYER.levels.put(assessed.playerId(), new String[] {"1"});
+        JsonNode after = json(hostSuggest(game)).get("suggestions").get(0);
+
+        assertThat(codes(before.get("warnings"))).contains("WIDE_SKILL_GAP");
+        assertThat(codes(after.get("warnings"))).doesNotContain("WIDE_SKILL_GAP");
+        assertThat(codes(after.get("reasonCodes"))).contains("SIMILAR_LEVEL");
+    }
+
     @Test
     void aSinglesGameGetsOnePlayerPerTeamOnTwoCourtsWithNoIdTwice() throws Exception {
         UUID game = insertGame(2, "SINGLES", "OPEN");

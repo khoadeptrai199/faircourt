@@ -14,6 +14,14 @@ export default function PlayerChip({
   const t = copy.hostBoard
   const provisional =
     player.band !== null && player.bandStatus === 'SELF_REPORTED'
+  const evidence =
+    player.band === null
+      ? null
+      : player.bandStatus === 'OBSERVED'
+        ? t.statusObserved
+        : player.bandStatus === 'CONFIRMED'
+          ? t.statusConfirmed
+          : null
   return (
     <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-surface px-3 py-2">
       <span className="text-base font-extrabold">{player.displayName}</span>
@@ -23,6 +31,11 @@ export default function PlayerChip({
       {provisional && (
         <span className="rounded-full bg-accent/40 px-2 text-sm font-bold text-ink">
           {t.provisional}
+        </span>
+      )}
+      {evidence && (
+        <span className="rounded-full bg-highlight px-2 text-sm font-bold text-ink">
+          {evidence}
         </span>
       )}
       {extra}
