@@ -15,6 +15,7 @@ COPY services/auth-service/pom.xml services/auth-service/
 COPY services/player-service/pom.xml services/player-service/
 COPY services/playmatch-service/pom.xml services/playmatch-service/
 COPY services/rating-service/pom.xml services/rating-service/
+COPY tests/e2e-smoke/pom.xml tests/e2e-smoke/
 RUN mvn -B -q dependency:go-offline
 
 # Test image for the whole reactor: `docker compose --profile test run --rm --build backend-test`
