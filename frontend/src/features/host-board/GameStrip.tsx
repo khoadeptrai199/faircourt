@@ -15,10 +15,12 @@ export default function GameStrip({ game }: { game: HostBoardGame }) {
       className="flex flex-col gap-1 rounded-[20px] bg-ink p-4 text-white"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-black">{game.title}</h2>
+        <h2 className="min-w-0 text-xl font-black [overflow-wrap:anywhere]">
+          {game.title}
+        </h2>
         <StatusBadge label={status.label} tone={status.tone} />
       </div>
-      <p className="text-base font-bold">
+      <p className="text-base font-bold [overflow-wrap:anywhere]">
         {time.day} · {time.start}–{time.end} · {game.venue}
       </p>
       <p className="text-base">

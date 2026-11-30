@@ -34,7 +34,7 @@ export default function GameHero({ game }: { game: PublicGame }) {
           <StatusBadge label={status.label} tone={status.tone} />
           <h1
             id="game-title"
-            className="text-[32px] leading-[1.05] font-black tracking-[-0.03em] md:text-6xl md:leading-none md:tracking-[-0.04em]"
+            className="max-w-full min-w-0 text-[32px] leading-[1.05] font-black tracking-[-0.03em] [overflow-wrap:anywhere] md:text-6xl md:leading-none md:tracking-[-0.04em]"
           >
             {game.title}
           </h1>
@@ -52,7 +52,9 @@ export default function GameHero({ game }: { game: PublicGame }) {
               <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
               <circle cx="12" cy="9.5" r="2.5" />
             </svg>
-            {game.venue}
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {game.venue}
+            </span>
           </p>
         </div>
         {/* Desktop: the time is part of the hero card (big, like a scoreboard). */}
@@ -72,7 +74,7 @@ export default function GameHero({ game }: { game: PublicGame }) {
         {/* Phone: the time is its own card below the hero. */}
         <section
           aria-label={t.timeZoneNote}
-          className="flex items-center justify-between gap-3 rounded-[20px] bg-surface px-5 py-4 shadow-[0_1px_0_rgb(16_32_42/0.06)] md:hidden"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] bg-surface px-5 py-4 shadow-[0_1px_0_rgb(16_32_42/0.06)] md:hidden"
         >
           <div className="flex flex-col gap-0.5">
             <span
@@ -81,7 +83,7 @@ export default function GameHero({ game }: { game: PublicGame }) {
               {time.day}
             </span>
             <span
-              className={`text-[34px] leading-[1.1] font-black tracking-[-0.03em] tabular-nums ${open ? '' : 'text-subtle'}`}
+              className={`text-[28px] min-[360px]:text-[34px] leading-[1.1] font-black tracking-[-0.03em] tabular-nums ${open ? '' : 'text-subtle'}`}
             >
               {time.start}
               <span className="font-bold text-subtle">–</span>

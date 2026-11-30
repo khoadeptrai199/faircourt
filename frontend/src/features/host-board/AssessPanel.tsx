@@ -50,7 +50,11 @@ export default function AssessPanel({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onCancel={onCancel}
+      onCancel={(event) => {
+        // Escape must not drop a half-saved form while the request is running.
+        if (saving) event.preventDefault()
+        else onCancel()
+      }}
       className="m-0 mt-auto w-full max-w-none rounded-t-[20px] border-2 border-ink bg-surface p-5 text-ink backdrop:bg-ink/40 md:m-auto md:w-[480px] md:rounded-[20px]"
     >
       {player && (
@@ -159,7 +163,7 @@ function AssessForm({
           disabled={saving}
           aria-describedby={hintId}
           onChange={(event) => setNote(event.target.value)}
-          className="min-h-11 rounded-xl border-2 border-ink/40 bg-surface p-2 text-base focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-action"
+          className="min-h-11 rounded-xl border-2 border-ink/55 bg-surface p-2 text-base focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-action"
         />
         <p
           className={`text-sm font-bold ${length > NOTE_MAX ? 'text-error' : 'text-muted'}`}
@@ -204,7 +208,7 @@ function Choice({
 }) {
   return (
     <label
-      className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 px-3 text-base font-bold focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-action ${checked ? 'border-action bg-highlight' : 'border-ink/30 bg-surface'}`}
+      className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 px-3 text-base font-bold focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-action ${checked ? 'border-action bg-highlight' : 'border-ink/55 bg-surface'}`}
     >
       <input
         type="radio"

@@ -33,10 +33,10 @@ export default function CourtActions({
       : { title: t.cancelTitle(matchNo), body: t.cancelBody }
 
   return (
-    <div className="mt-auto flex flex-col gap-2 md:flex-row">
+    <div className="mt-auto flex flex-col gap-2 lg:flex-row">
       <Button
         variant="primary"
-        className="min-h-11 w-full md:flex-1"
+        className="min-h-11 w-full lg:flex-1"
         disabled={saving}
         onClick={() =>
           primary === 'start' ? onAction('start') : setAsking('finish')
@@ -46,7 +46,7 @@ export default function CourtActions({
       </Button>
       <Button
         variant="secondary"
-        className="min-h-11 w-full md:flex-1"
+        className="min-h-11 w-full lg:flex-1"
         disabled={saving}
         onClick={() => setAsking('cancel')}
       >

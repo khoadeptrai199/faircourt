@@ -45,7 +45,7 @@ Last updated: 2026-11-30
 | F13 | Match-fit feedback | S05 | IN_REVIEW | F12 | Owner: browser check TC-22 | [README](sprint05-player-loop/match-feedback/README.md) · [design](sprint05-player-loop/match-feedback/design.md) · [implement](sprint05-player-loop/match-feedback/implement.md) · [review](sprint05-player-loop/match-feedback/review.md) |
 | F14 | Host skill assessment | S05 | IN_REVIEW | F06 | Owner: browser check TC-16 | [README](sprint05-player-loop/host-assessment/README.md) · [design](sprint05-player-loop/host-assessment/design.md) · [implement](sprint05-player-loop/host-assessment/implement.md) · [review](sprint05-player-loop/host-assessment/review.md) |
 | F15 | End-to-end smoke test + acceptance check | S06 | IN_REVIEW | F13 | Owner: §17 lines 8–9 | [README](sprint06-acceptance/e2e-smoke-test/README.md) · [design](sprint06-acceptance/e2e-smoke-test/design.md) · [implement](sprint06-acceptance/e2e-smoke-test/implement.md) · [review](sprint06-acceptance/e2e-smoke-test/review.md) |
-| F16 | Responsive + accessibility polish | S06 | BACKLOG | F12 | — | [README](sprint06-acceptance/responsive-a11y-polish/README.md) |
+| F16 | Responsive + accessibility polish | S06 | IN_REVIEW | F12 | Owner: browser checks + O-1…O-8 | [README](sprint06-acceptance/responsive-a11y-polish/README.md) · [design](sprint06-acceptance/responsive-a11y-polish/design.md) · [implement](sprint06-acceptance/responsive-a11y-polish/implement.md) · [review](sprint06-acceptance/responsive-a11y-polish/review.md) |
 | F17 | CI pipeline | S06 | BACKLOG | F01 | OD-09 | [README](sprint06-acceptance/ci-pipeline/README.md) |
 
 Open decisions (OD-xx) are listed with options and a recommendation in [ROADMAP.md §5](ROADMAP.md#5-open-decisions).

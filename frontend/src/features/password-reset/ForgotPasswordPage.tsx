@@ -88,7 +88,7 @@ export default function ForgotPasswordPage() {
           </Button>
           <Link
             to="/reset-password"
-            className="self-start text-sm font-bold text-action underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-action"
+            className="inline-flex min-h-11 items-center self-start text-sm font-bold text-action underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-action"
           >
             {copy.forgot.haveCode}
           </Link>

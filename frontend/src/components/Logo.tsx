@@ -5,7 +5,7 @@ export default function Logo() {
   return (
     <Link
       to="/"
-      className="flex items-center gap-2 rounded-xl text-lg font-black tracking-tight text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-action md:gap-2.5 md:text-[22px]"
+      className="flex min-h-11 items-center gap-2 rounded-xl text-lg font-black tracking-tight text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-action md:gap-2.5 md:text-[22px]"
     >
       <svg
         viewBox="0 0 40 40"

@@ -57,6 +57,8 @@ Typography: Inter or system sans; 16px body, 14px supporting, 20px card title, 2
 
 Accessibility: text label + color for every status; visible keyboard focus; check real color contrast against WCAG 2.2 — do not assume a pair passes.
 
+Contrast rules (measured 2026-11-30, test `frontend/src/styles/contrast.test.ts`): `text-accent` only on `bg-action` and only at >= 24px regular / >= 18.66px bold (3.33:1 passes only as large text); never on light backgrounds (accent on surface is 1.56:1). Input and choice borders use `border-ink/55` (>= 3:1 non-text contrast), not a lighter opacity.
+
 ### Page states and copy (§6, §16)
 
 - Every fetch: `loading / success / empty / error`. Every host mutation: `idle / saving / success / conflict`. Disable buttons while saving.

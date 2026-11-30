@@ -50,9 +50,11 @@ export default function CourtCard({
 
 function Team({ label, names }: { label: string; names: string[] }) {
   return (
-    <div>
+    <div className="min-w-0">
       <dt className="text-sm font-bold text-subtle">{label}</dt>
-      <dd className="text-base font-extrabold">{names.join(', ')}</dd>
+      <dd className="text-base font-extrabold [overflow-wrap:anywhere]">
+        {names.join(', ')}
+      </dd>
     </div>
   )
 }
