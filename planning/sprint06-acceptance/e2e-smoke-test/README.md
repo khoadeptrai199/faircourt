@@ -6,7 +6,7 @@
 | Status | `IN_REVIEW` |
 | Blueprint | §0 "Required end-to-end demonstration" steps 1–6, automated checks paragraph; §17 scope checklist |
 | Depends on | F13 (all functional features) |
-| Waiting for | Gate 3: owner checks §17 lines 8–9 (320 px layout, two-minute demo) and confirms the host re-login after restart |
+| Waiting for | Gate 3: owner checks §17 lines 8–9 (320 px layout, two-minute demo) |
 | Suggested branch | `feature/e2e-smoke-test` |
 | Last updated | 2026-11-30 |
 
@@ -35,3 +35,4 @@ One automated HTTP-level test walks §0 steps 1–5 with separate cookie jars (a
 - 2026-11-30 — Plan and test cases written ([implement.md](implement.md): T01–T07, TC-01…TC-16); waiting for Gate 2.
 - 2026-11-30 — Gate 2 (plan) approved by the owner ("duyệt hết như đề xuất"): tasks T01–T07 and test cases TC-01…TC-16 as written, including agent-derived TC-09 (player1 as the other signed-in player); build, run, acceptance check with the step-6 restart, review, then commit and push. Status `IN_PROGRESS`.
 - 2026-11-30 — Build loop finished: smoke module, 12/12 against the running stack, step-6 restart PASS (host logs in again), §17 7 PASS + 2 owner checks; reviews 88/100 (no gate failed), scope and privacy no open high; one fix round; `scripts/precommit.sh` PIPELINE OK. Committed and pushed on the owner's request. Status `IN_REVIEW`.
+- 2026-11-30 — Owner accepted that accounts log in again after a restart (gateway sessions in memory; §0 step 6 read as game + finished match + guest cookie surviving) — "duyệt hết như đề xuất".
