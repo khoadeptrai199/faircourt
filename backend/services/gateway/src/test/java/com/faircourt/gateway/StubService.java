@@ -77,6 +77,15 @@ public final class StubService {
     private volatile boolean failingMyAttendance = false;
     /** JSON of the {@code assignment} value the my-attendance stub adds to its answer; null = no assignment key. */
     private volatile String myAssignmentJson = null;
+    /** JSON fragment (without braces) added to the my-attendance answer, e.g. attendanceId and lastFinishedMatch. */
+    private volatile String myAttendanceExtraJson = null;
+
+    /** Status and body of the rating stub: feedback POST (null body = echo the sent fit) and "answered" GET. */
+    private volatile int feedbackStatus = 201;
+
+    private volatile String feedbackBody = null;
+    private volatile int answeredStatus = 200;
+    private volatile boolean answered = false;
 
     private final Map<String, String> guestTokens = new ConcurrentHashMap<>();
     private final AtomicInteger guestTokenCounter = new AtomicInteger();
@@ -145,6 +154,11 @@ public final class StubService {
         members.clear();
         failingMyAttendance = false;
         myAssignmentJson = null;
+        myAttendanceExtraJson = null;
+        feedbackStatus = 201;
+        feedbackBody = null;
+        answeredStatus = 200;
+        answered = false;
     }
 
     /** Makes the my-attendance stub answer 500, like a playmatch-service that is up but failing. */
@@ -155,6 +169,23 @@ public final class StubService {
     /** Makes the my-attendance stub add {@code "assignment": <json>} to its answer (null removes the key). */
     public void myAttendanceAssignment(String json) {
         this.myAssignmentJson = json;
+    }
+
+    /** Adds this JSON fragment, e.g. {@code "attendanceId":"..","lastFinishedMatch":{..}}, to the my-attendance answer. */
+    public void myAttendanceExtra(String jsonFragment) {
+        this.myAttendanceExtraJson = jsonFragment;
+    }
+
+    /** What the rating stub answers to the feedback POST; a null body echoes the sent fit as {@code {"fit":..}}. */
+    public void feedbackAnswer(int status, String body) {
+        this.feedbackStatus = status;
+        this.feedbackBody = body;
+    }
+
+    /** What the rating stub answers to the "answered" GET: status 200 with this flag, or another status. */
+    public void answeredAnswer(int status, boolean answered) {
+        this.answeredStatus = status;
+        this.answered = answered;
     }
 
     /** A port on which nothing listens, for the "service is down" case. */
@@ -295,8 +326,15 @@ public final class StubService {
                 body = "{\"code\":\"NOT_FOUND\",\"message\":\"Not found.\",\"requestId\":\"from-service\"}";
             } else {
                 body = "{\"attendanceState\":\"" + state + "\""
-                        + (myAssignmentJson == null ? "" : ",\"assignment\":" + myAssignmentJson) + "}";
+                        + (myAssignmentJson == null ? "" : ",\"assignment\":" + myAssignmentJson)
+                        + (myAttendanceExtraJson == null ? "" : "," + myAttendanceExtraJson) + "}";
             }
+        } else if (path.startsWith("/internal/v1/games/") && path.endsWith("/feedback")) {
+            status = feedbackStatus;
+            body = feedbackBody != null ? feedbackBody : "{\"fit\":\"" + jsonField(requestBody, "fit") + "\"}";
+        } else if (path.equals("/internal/v1/feedback/answered")) {
+            status = answeredStatus;
+            body = "{\"answered\":" + answered + "}";
         } else if (path.endsWith("/conflict")) {
             status = 409;
             body = CONFLICT_BODY;

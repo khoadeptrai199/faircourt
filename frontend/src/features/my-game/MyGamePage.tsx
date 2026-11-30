@@ -9,6 +9,8 @@ import Logo from '../../components/Logo'
 import { copy } from '../../copy/en'
 import { useAsync } from '../../hooks/useAsync'
 import { usePolling } from '../../hooks/usePolling'
+import FeedbackCard from './FeedbackCard'
+import { showFeedback } from './feedback'
 import MyAssignmentCard from './MyAssignmentCard'
 import { cardOf, pollingWanted } from './myCard'
 import StateCard from './StateCard'
@@ -64,6 +66,14 @@ export default function MyGamePage() {
               return (
                 <>
                   <Card me={mine.data} />
+                  {showFeedback(mine.data) && (
+                    <FeedbackCard
+                      key={mine.data.feedbackDue.matchId}
+                      gameId={gameId}
+                      due={mine.data.feedbackDue}
+                      onDone={mine.refresh}
+                    />
+                  )}
                   <Button
                     variant="secondary"
                     onClick={mine.refresh}

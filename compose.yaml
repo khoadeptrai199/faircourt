@@ -2,7 +2,7 @@
 #   cp .env.example .env          # once
 #   docker compose up --build -d  # start  -> http://localhost:9091
 #   docker compose down           # stop (keeps the database volume)
-# Backend = gateway + auth-service + player-service + playmatch-service (F18, OD-17). Only the gateway publishes
+# Backend = gateway + auth-service + player-service + playmatch-service + rating-service (F18, OD-17). Only the gateway publishes
 # a host port; each service can be started, rebuilt and followed on its own (commands: planning/sprint01-public-read/service-split/design.md section 6).
 name: faircourt
 
@@ -60,6 +60,8 @@ services:
       GUEST_COOKIE_NAME: ${GUEST_COOKIE_NAME:-fc_guest}
       # Signs the identity token sent to services (Host board); same value as playmatch-service. At least 32 characters.
       INTERNAL_TOKEN_SECRET: ${INTERNAL_TOKEN_SECRET:?Set INTERNAL_TOKEN_SECRET in .env (at least 32 characters, see .env.example)}
+      # Match-fit feedback: where the gateway reaches rating-service (Compose service name, private network).
+      RATING_URL: ${RATING_URL:-http://rating-service:8080}
     ports:
       - "127.0.0.1:${BACKEND_PORT:-9090}:8080"
     healthcheck: *backend-health
@@ -128,6 +130,19 @@ services:
       JAVA_TOOL_OPTIONS: ${BACKEND_DEBUG_OPTS:-}
     ports:
       - "127.0.0.1:${BACKEND_DEBUG_PORT:-9092}:5005"
+
+  # Match-fit feedback: stores the one-tap answer after asking playmatch-service whether the caller played the match.
+  # No published port: only containers on the Compose network reach it.
+  rating-service:
+    <<: *db-service
+    build:
+      context: ./backend
+      target: runtime
+      args:
+        MODULE: rating-service
+    environment:
+      <<: *db-env
+      PLAYMATCH_URL: ${PLAYMATCH_URL:-http://playmatch-service:8080}
 
   frontend:
     build:

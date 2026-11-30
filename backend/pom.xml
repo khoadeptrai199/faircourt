@@ -23,6 +23,7 @@
 		<module>services/auth-service</module>
 		<module>services/player-service</module>
 		<module>services/playmatch-service</module>
+		<module>services/rating-service</module>
 	</modules>
 
 	<properties>

@@ -51,6 +51,8 @@ faircourt:
     # port, so the gateway reaches them only inside the Compose network).
     playmatch-url: http://playmatch-service:8080
     auth-url: http://auth-service:8080
+    # rating-service (Match-fit feedback): called by the gateway's own controllers, not a forwarded route.
+    rating-url: "${RATING_URL:http://rating-service:8080}"
   guest:
     # Guest cookie (Guest check-in): generic name; on HTTPS set GUEST_COOKIE_NAME=__Host-fc_guest (needs Secure).
     cookie-name: "${GUEST_COOKIE_NAME:fc_guest}"

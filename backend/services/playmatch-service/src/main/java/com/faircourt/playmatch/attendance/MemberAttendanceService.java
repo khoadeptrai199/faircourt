@@ -95,7 +95,7 @@ public class MemberAttendanceService {
             row = playerClient.findMember(userId).flatMap(playerId -> myAttendanceQuery.byPlayer(gameId, playerId));
         }
         MyAttendanceQuery.MyAttendanceRow own = row.orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
-        return new MyAttendanceResponse(own.state(), own.assignment());
+        return new MyAttendanceResponse(own.state(), own.assignment(), own.attendanceId(), own.lastFinishedMatch());
     }
 
     /** Same name rule as GuestCheckInService.cleanName: trimmed, 1-80 characters, no control characters. */

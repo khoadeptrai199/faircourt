@@ -3,7 +3,13 @@ import { cardOf, pollingWanted } from './myCard'
 
 describe('cardOf', () => {
   it('showsTheStateCardWhenThereIsNoAssignment', () => {
-    expect(cardOf({ attendanceState: 'READY', assignment: null })).toEqual({
+    expect(
+      cardOf({
+        attendanceState: 'READY',
+        assignment: null,
+        feedbackDue: null,
+      }),
+    ).toEqual({
       kind: 'state',
       state: 'READY',
     })
@@ -13,6 +19,7 @@ describe('cardOf', () => {
     const card = cardOf({
       attendanceState: 'ASSIGNED',
       assignment: { matchNo: 3, courtNo: 2, matchState: 'PLANNED' },
+      feedbackDue: null,
     })
 
     expect(card).toMatchObject({
@@ -28,6 +35,7 @@ describe('cardOf', () => {
     const card = cardOf({
       attendanceState: 'PLAYING',
       assignment: { matchNo: 3, courtNo: 2, matchState: 'ACTIVE' },
+      feedbackDue: null,
     })
 
     expect(card).toMatchObject({
@@ -40,7 +48,13 @@ describe('cardOf', () => {
   })
 
   it('fallsBackToTheStateCardWhenAssignedHasNoAssignment', () => {
-    expect(cardOf({ attendanceState: 'ASSIGNED', assignment: null })).toEqual({
+    expect(
+      cardOf({
+        attendanceState: 'ASSIGNED',
+        assignment: null,
+        feedbackDue: null,
+      }),
+    ).toEqual({
       kind: 'state',
       state: 'ASSIGNED',
     })

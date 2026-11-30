@@ -61,7 +61,16 @@ class MyAssignmentIT {
     private static final Instant BASE = Instant.parse("2026-11-27T10:00:00Z");
     private static final String ALLOWED_A = "attendanceState";
     private static final String[] ALLOWED = {
-        ALLOWED_A, "assignment", "assignment.matchNo", "assignment.courtNo", "assignment.matchState"
+        ALLOWED_A,
+        "assignment",
+        "assignment.matchNo",
+        "assignment.courtNo",
+        "assignment.matchState",
+        "attendanceId",
+        "lastFinishedMatch",
+        "lastFinishedMatch.matchId",
+        "lastFinishedMatch.matchNo",
+        "lastFinishedMatch.courtNo"
     };
 
     static final class TestClock extends Clock {
@@ -224,12 +233,22 @@ class MyAssignmentIT {
         return response.body();
     }
 
-    private static String assigned(String state, String matchState, int matchNo, int courtNo) {
+    private static String assigned(UUID attendance, String state, String matchState, int matchNo, int courtNo) {
         return "{\"attendanceState\":\"" + state + "\",\"assignment\":{\"matchNo\":" + matchNo + ",\"courtNo\":"
-                + courtNo + ",\"matchState\":\"" + matchState + "\"}}";
+                + courtNo + ",\"matchState\":\"" + matchState + "\"},\"attendanceId\":\"" + attendance
+                + "\",\"lastFinishedMatch\":null}";
     }
 
-    private static final String WAITING = "{\"attendanceState\":\"READY\",\"assignment\":null}";
+    private static String waiting(UUID attendance) {
+        return "{\"attendanceState\":\"READY\",\"assignment\":null,\"attendanceId\":\"" + attendance
+                + "\",\"lastFinishedMatch\":null}";
+    }
+
+    private static String waitingAfter(UUID attendance, UUID match, int matchNo, int courtNo) {
+        return "{\"attendanceState\":\"READY\",\"assignment\":null,\"attendanceId\":\"" + attendance
+                + "\",\"lastFinishedMatch\":{\"matchId\":\"" + match + "\",\"matchNo\":" + matchNo + ",\"courtNo\":"
+                + courtNo + "}}";
+    }
 
     private UUID insertGame(int courts) {
         UUID id = UUID.randomUUID();
@@ -281,9 +300,9 @@ class MyAssignmentIT {
         confirm(game, 1, p.subList(0, 4));
 
         for (int i = 0; i < 4; i++) {
-            assertThat(ofAttendance(game, p.get(i))).isEqualTo(assigned("ASSIGNED", "PLANNED", 1, 1));
+            assertThat(ofAttendance(game, p.get(i))).isEqualTo(assigned(p.get(i), "ASSIGNED", "PLANNED", 1, 1));
         }
-        assertThat(ofAttendance(game, p.get(4))).isEqualTo(WAITING);
+        assertThat(ofAttendance(game, p.get(4))).isEqualTo(waiting(p.get(4)));
     }
 
     @Test
@@ -295,7 +314,7 @@ class MyAssignmentIT {
         action(match, "start");
 
         for (UUID player : p) {
-            assertThat(ofAttendance(game, player)).isEqualTo(assigned("PLAYING", "ACTIVE", 1, 1));
+            assertThat(ofAttendance(game, player)).isEqualTo(assigned(player, "PLAYING", "ACTIVE", 1, 1));
         }
     }
 
@@ -312,9 +331,37 @@ class MyAssignmentIT {
         action(activeCancelled, "start");
         action(activeCancelled, "cancel");
 
-        for (UUID player : p) {
-            assertThat(ofAttendance(game, player)).isEqualTo(WAITING);
+        // Finished match 1: the four are offered it as the last finished match. Cancelled matches never are.
+        for (int i = 0; i < 4; i++) {
+            assertThat(ofAttendance(game, p.get(i))).isEqualTo(waitingAfter(p.get(i), finished, 1, 1));
         }
+        for (int i = 4; i < 12; i++) {
+            assertThat(ofAttendance(game, p.get(i))).isEqualTo(waiting(p.get(i)));
+        }
+    }
+
+    @Test
+    void lastFinishedMatchIsOfferedOnlyWhileTheLatestReleasedMatchIsFinishedAndNoMatchIsOpen() throws Exception {
+        UUID game = insertGame(1);
+        List<UUID> p = ready(game, 5);
+        UUID neverPlayed = p.get(4);
+
+        // (d) never played
+        assertThat(ofAttendance(game, neverPlayed)).isEqualTo(waiting(neverPlayed));
+
+        // (a) finished match 1 and nothing more
+        UUID first = confirm(game, 1, p.subList(0, 4));
+        action(first, "start");
+        action(first, "finish");
+        assertThat(ofAttendance(game, p.get(0))).isEqualTo(waitingAfter(p.get(0), first, 1, 1));
+
+        // (b) now in planned match 2: no last finished match, own assignment instead
+        UUID second = confirm(game, 1, p.subList(0, 4));
+        assertThat(ofAttendance(game, p.get(0))).isEqualTo(assigned(p.get(0), "ASSIGNED", "PLANNED", 2, 1));
+
+        // (c) match 2 cancelled after match 1 finished: the latest released match is cancelled, so none is offered
+        action(second, "cancel");
+        assertThat(ofAttendance(game, p.get(0))).isEqualTo(waiting(p.get(0)));
     }
 
     @Test
@@ -331,9 +378,9 @@ class MyAssignmentIT {
 
         HttpResponse<String> asMember = mine(game, "?userId=" + memberUser);
 
-        assertThat(ofAttendance(game, guest1)).isEqualTo(assigned("ASSIGNED", "PLANNED", 1, 1));
+        assertThat(ofAttendance(game, guest1)).isEqualTo(assigned(guest1, "ASSIGNED", "PLANNED", 1, 1));
         assertThat(asMember.statusCode()).as(asMember.body()).isEqualTo(200);
-        assertThat(asMember.body()).isEqualTo(assigned("ASSIGNED", "PLANNED", 1, 1));
+        assertThat(asMember.body()).isEqualTo(assigned(member, "ASSIGNED", "PLANNED", 1, 1));
         JsonAllowlist.assertOnlyFields(asMember.body(), ALLOWED);
     }
 
@@ -344,10 +391,10 @@ class MyAssignmentIT {
         confirm(game, 2, p.subList(0, 4));
         confirm(game, 1, p.subList(4, 8));
 
-        assertThat(ofAttendance(game, p.get(0))).isEqualTo(assigned("ASSIGNED", "PLANNED", 1, 2));
-        assertThat(ofAttendance(game, p.get(3))).isEqualTo(assigned("ASSIGNED", "PLANNED", 1, 2));
-        assertThat(ofAttendance(game, p.get(4))).isEqualTo(assigned("ASSIGNED", "PLANNED", 2, 1));
-        assertThat(ofAttendance(game, p.get(7))).isEqualTo(assigned("ASSIGNED", "PLANNED", 2, 1));
+        assertThat(ofAttendance(game, p.get(0))).isEqualTo(assigned(p.get(0), "ASSIGNED", "PLANNED", 1, 2));
+        assertThat(ofAttendance(game, p.get(3))).isEqualTo(assigned(p.get(3), "ASSIGNED", "PLANNED", 1, 2));
+        assertThat(ofAttendance(game, p.get(4))).isEqualTo(assigned(p.get(4), "ASSIGNED", "PLANNED", 2, 1));
+        assertThat(ofAttendance(game, p.get(7))).isEqualTo(assigned(p.get(7), "ASSIGNED", "PLANNED", 2, 1));
     }
 
     @Test
@@ -383,6 +430,6 @@ class MyAssignmentIT {
             assertThat(response.statusCode()).as(response.body()).isEqualTo(404);
             assertThat(response.body()).doesNotContain("assignment");
         }
-        assertThat(ofAttendance(gameX, inX)).isEqualTo(WAITING);
+        assertThat(ofAttendance(gameX, inX)).isEqualTo(waiting(inX));
     }
 }
