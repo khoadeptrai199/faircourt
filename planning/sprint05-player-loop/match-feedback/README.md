@@ -6,7 +6,7 @@
 | Status | `IN_REVIEW` |
 | Blueprint | §4 ("Too easy / About right / Too hard", feedback on the match, not on a person), §12 (`match_feedback`), §13 (`POST /sessions/{sessionId}/me/feedback`), §16 (not a public statistic) |
 | Depends on | F12 |
-| Waiting for | Gate 3: owner browser check TC-22; decisions: test-run DB connections, privacy rule row |
+| Waiting for | Gate 3: owner browser check TC-22 |
 | Suggested branch | `feature/match-feedback` |
 | Last updated | 2026-11-30 |
 
@@ -44,3 +44,4 @@ After a finished match, a participant answers one tap: Too easy / About right / 
 - 2026-11-30 — Plan and test cases written ([implement.md](implement.md): T01–T07, TC-01…TC-24); waiting for Gate 2.
 - 2026-11-30 — Gate 2 (plan) approved by the owner ("duyệt hết như đề xuất"): tasks T01–T07 and test cases TC-01…TC-24 as written, including agent-derived TC-07; build, full-flow test, review, then commit and push as for My game. Status `IN_PROGRESS`.
 - 2026-11-30 — Build loop finished: rating-service + playmatch + gateway + frontend built; two review rounds (77 → 89/100; remaining lows fixed after round 2), scope and privacy reviews no open high; `scripts/precommit.sh` PIPELINE OK (app containers stopped, see review finding 1); full-flow script E2E OK 24/24. AC-01…AC-04, AC-06, AC-07 PASS; AC-05 NOT VERIFIED (owner browser check TC-22). Committed and pushed on the owner's request. Status `IN_REVIEW`.
+- 2026-11-30 — Owner approved the review decisions ("duyệt hết như đề xuất"): test-run Hikari pool 3 in `compose.yaml` `backend-test` (option b); `privacy-auth.md` `/me` row allows own `feedbackDue`. Pipeline PASS with the whole stack running.

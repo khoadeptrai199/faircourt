@@ -8,7 +8,7 @@
 | `flow-reviewer` round 2 (fresh session) | 2026-11-30 | same, after fix round 1 | MINOR_REWORK, 89/100 — all override gates PASS (AI-agent gate conditional on recording the extra files, done); 1 medium (Postgres connections), 5 low |
 | `scope-guardian` | 2026-11-30 | same (before fix round 1) | only low findings; no scope breach, no unapproved route, dependency, port or copy |
 | `privacy-reviewer` | 2026-11-30 | same (before fix round 1) | no issues found; 2 low + 1 accepted design risk |
-| Owner | — | — | browser check TC-22 pending; two decisions pending (findings 1 and 2) |
+| Owner | 2026-11-30 | review findings 1 and 2 | approved as recommended ("duyệt hết như đề xuất"); browser check TC-22 pending |
 
 Review-round limit (2) reached; the low findings of round 2 were fixed directly after it and checked by the pipeline and the full-flow script, not by a third review.
 
@@ -16,8 +16,8 @@ Review-round limit (2) reached; the low findings of round 2 were fixed directly 
 
 | # | Severity | Where | Finding | Action | Status |
 |---|---|---|---|---|---|
-| 1 | medium | `compose.yaml` (five database services) / `scripts/precommit.sh` | With the whole dev stack running, the integration tests exhaust Postgres `max_connections` (100; the running services hold about 40): `PlaymatchSchemaIT` fails with "too many clients". The pipeline is green only with the app containers stopped (postgres stays up) | Pipeline run with `docker compose stop gateway auth-service player-service playmatch-service rating-service` first. Config change needs the owner: (a) keep stopping the app containers before the pipeline, add the step to `scripts/precommit.sh`; (b) smaller Hikari pool for the test run (`backend-test` service env); (c) higher Postgres `max_connections` in `compose.yaml` | `OPEN` (owner decision) |
-| 2 | low | `.claude/rules/privacy-auth.md` DTO table | The `/me` row still lists only state, `matchNo`, `courtNo`, `matchState`; `/me` now also has `feedbackDue {matchId, matchNo, courtNo}` (owner-approved D-1) | Proposed text: add "own `feedbackDue {matchId, matchNo, courtNo}` (own last finished, unanswered match)" to "May contain". Rule file → needs owner OK | `OPEN` (owner decision) |
+| 1 | medium | `compose.yaml` (five database services) / `scripts/precommit.sh` | With the whole dev stack running, the integration tests exhaust Postgres `max_connections` (100; the running services hold about 40): `PlaymatchSchemaIT` fails with "too many clients". The pipeline is green only with the app containers stopped (postgres stays up) | Owner chose (b) 2026-11-30: `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 3` on the `backend-test` service in `compose.yaml`; `scripts/precommit.sh` then PASS with the whole stack running (49 connections in use) | `FIXED` |
+| 2 | low | `.claude/rules/privacy-auth.md` DTO table | The `/me` row still lists only state, `matchNo`, `courtNo`, `matchState`; `/me` now also has `feedbackDue {matchId, matchNo, courtNo}` (owner-approved D-1) | Owner approved 2026-11-30; row updated in `privacy-auth.md` | `FIXED` |
 | 3 | medium (gate) | `implement.md` | Files outside the plan not recorded; deviations "none" | Extra internal-structure files and all deviations recorded | `FIXED` |
 | 4 | medium | rating `PlaymatchClient` / `FeedbackService`, playmatch `MyAttendanceQuery` | Match state compared as a string literal | rating `playmatch/MatchState` enum (unknown → 503); playmatch maps to `MatchState` | `FIXED` |
 | 5 | low | gateway `PlayerAccessController.giveFeedback` | Body parsed before the identity check: no credential + bad body gave 400/415 instead of 401 | Raw body read after `resolveCaller`; non-JSON → 400; tests for anonymous and stale cookie + bad body → 401 | `FIXED` |
@@ -46,7 +46,7 @@ Review-round limit (2) reached; the low findings of round 2 were fixed directly 
 
 ## Gate
 
-- Pre-commit pipeline: `PASS` (2026-11-30, Windows PC, WSL; app containers stopped first, see finding 1)
+- Pre-commit pipeline: `PASS` (2026-11-30, Windows PC, WSL; last run with the whole dev stack running, after finding 1 was fixed)
 - `API Document` updated: yes (`README.md` stays empty by owner decision)
 - Result: `PASSED` for the code (no open high finding; the open medium is an environment/config decision for the owner)
 - Not verified: TC-22 browser check (card, three buttons, "Thanks, noted.")
