@@ -6,7 +6,7 @@
 | Status | `IN_PROGRESS` |
 | Blueprint | §7 ("GitHub Actions for build/tests when repository exists"), §17 ("CI runs backend tests and frontend build") |
 | Depends on | F01 |
-| Waiting for | — (build loop running) |
+| Waiting for | Owner: read the first CI run on GitHub Actions (api.github.com not reachable from this machine) |
 | Suggested branch | `feature/ci-pipeline` |
 | Last updated | 2026-11-30 |
 
@@ -33,3 +33,4 @@ Every push and pull request runs the same checks as the local pre-commit pipelin
 - 2026-11-30 — Gate 1 (spec) approved by the owner ("duyệt hết như đề xuất"): D-1 same Docker Compose commands as local; D-2 no E2E in CI now; D-3 throw-away failing branch (ask before deleting it); D-4 no badge. Status `APPROVED`.
 - 2026-11-30 — Plan and test cases written ([implement.md](implement.md): T01–T04, TC-01…TC-05); waiting for Gate 2.
 - 2026-11-30 — Gate 2 (plan) approved by the owner ("duyệt hết như đề xuất"): T01–T04, TC-01…TC-05; then stop and report. Status `IN_PROGRESS`.
+- 2026-11-30 — Workflow built and pushed (`716037d`). First run result NOT VERIFIED: api.github.com unreachable from this machine. T03 (failing-format branch) waits until a run can be read. Stopped on owner request.
