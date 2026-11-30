@@ -27,7 +27,7 @@ export default function PlayerChip({
       <span className="min-w-0 text-base font-extrabold [overflow-wrap:anywhere]">
         {player.displayName}
       </span>
-      <span className="rounded-full border-2 border-ink/20 px-2 text-sm font-bold text-muted">
+      <span className="rounded-full border-2 border-ink/55 px-2 text-sm font-bold text-muted">
         {player.band === null ? t.levelUnknown : t.level(player.band)}
       </span>
       {provisional && (

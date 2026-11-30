@@ -22,7 +22,7 @@ One review round; the findings were fixed afterwards and checked by the pipeline
 | 5 | medium | `implement.md` | Tasks, commands, evidence, deviations stale | Filled | `FIXED` |
 | 6 | low | `HostBoardPage` focus fallback | Finds the list by its label text and sets `tabIndex` on a React heading by DOM | Kept (PlayerList not in the plan); owner keyboard check TC-04 | `ACCEPTED` |
 | 7 | low | `useAsync` `refreshError: unknown` | `null` means "no error" | Kept | `ACCEPTED` |
-| 8 | low | review ring `ink/15`, level pill `ink/20` | Below 3:1 | Owner list O-8 | `OPEN` (owner) |
+| 8 | low | review ring `ink/15`, level pill `ink/20` | Below 3:1 | Owner chose fix: `ink/55` | `FIXED` |
 
 ## Gate
 

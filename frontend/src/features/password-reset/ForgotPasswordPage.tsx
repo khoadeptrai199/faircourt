@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { ApiError } from '../../api/errors'
 import { requestCode } from '../../api/passwordReset'
 import AuthPageShell from '../../components/AuthPageShell'
 import Button from '../../components/Button'
@@ -76,8 +77,20 @@ export default function ForgotPasswordPage() {
               {copy.login.required}
             </p>
           )}
-          {(submit.status === 'error' || submit.status === 'conflict') && (
-            <ErrorBanner onRetry={() => void attempt()} />
+          {submit.status === 'error' &&
+          submit.error instanceof ApiError &&
+          submit.error.status === 429 ? (
+            // Too many tries: same text as the login page (owner decision O-2, 2026-11-30).
+            <p
+              role="alert"
+              className="rounded-xl bg-error-soft px-3.5 py-3 text-sm font-bold text-error"
+            >
+              {copy.login.tooManyAttempts}
+            </p>
+          ) : (
+            (submit.status === 'error' || submit.status === 'conflict') && (
+              <ErrorBanner onRetry={() => void attempt()} />
+            )
           )}
           <Button
             type="submit"

@@ -42,6 +42,14 @@ function describe(state: MutationState<unknown>): {
           clearPasswords: true,
         }
       }
+      // 429: too many tries; same text as the login page (owner decision O-2, 2026-11-30).
+      if (status === 429) {
+        return {
+          message: copy.login.tooManyAttempts,
+          unavailable: false,
+          clearPasswords: false,
+        }
+      }
       // 400 after the form's own checks passed: the server refused the password (a very common one).
       if (status === 400) {
         return {

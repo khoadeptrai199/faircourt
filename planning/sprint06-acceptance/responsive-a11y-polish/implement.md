@@ -95,3 +95,11 @@ Use http://localhost:9091 with the stack running. Make a test game with a guest 
 - **Extras inside listed files:** `AssessPanel` unselected choice border also `/55`; `PlayerSlotButton` `pr-10` always (no layout shift) and `bg-surface`; `FeedbackCard` `onExpired` prop; focus fallback finds the list by its label (PlayerList not in the Files table); match review disables Confirm only on the court that got the 409.
 - **Rule file:** besides the accent rule (D-5) the line also records the `border-ink/55` border rule from T03/T08.
 - **Open (low):** review-page unselected ring `ink/15` and the level pill border `ink/20` stay below 3:1 (decorative / outside T03) → added to the owner list as O-8.
+
+## Owner decisions on the open list (2026-11-30)
+
+- **O-1:** owner chose a new "already joined" message; while building it turned out that joining again answers **200** (already handled: it opens My game) and a **409** means the member was marked Left or the game closed at that moment. So no new text was added: on 409 the page opens My game (which shows "You left this game."), on 401 it goes to login with `next`. Owner to confirm.
+- **O-2:** forgot-password and reset-password pages show the login page's existing "Too many attempts. Try again later." on 429.
+- **O-8:** review-page unselected ring and level-pill border now `ink/55` (≥ 3:1).
+- **O-4, O-6:** left as they are.
+- Check: `bash scripts/precommit.sh` → PIPELINE OK (Vitest 56), 2026-11-30, WSL.

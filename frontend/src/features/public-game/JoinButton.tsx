@@ -1,4 +1,5 @@
-import { Link, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
+import { ApiError } from '../../api/errors'
 import { joinAsMember } from '../../api/attendance'
 import Button from '../../components/Button'
 import { copy } from '../../copy/en'
@@ -53,14 +54,28 @@ export default function JoinButton({
       >
         {saving ? copy.join.joining : t.join}
       </Button>
-      {(join.status === 'conflict' || join.status === 'error') && (
-        <p
-          role="alert"
-          className="rounded-xl bg-error-soft px-3.5 py-3 text-sm font-bold text-error"
-        >
-          {copy.common.errorTitle}
-        </p>
+      {join.status === 'conflict' && (
+        // 409: this member was marked Left (or the game closed meanwhile). My game shows the real state
+        // ("You left this game."); joining again as an already-joined member answers 200, not 409 (O-1, 2026-11-30).
+        <Navigate
+          to={`/my/games/${encodeURIComponent(gameId)}?code=${encodeURIComponent(publicCode)}`}
+          replace
+        />
       )}
+      {join.status === 'error' &&
+        (join.error instanceof ApiError && join.error.status === 401 ? (
+          <Navigate
+            to={`/login?next=${encodeURIComponent(`/g/${publicCode}`)}`}
+            replace
+          />
+        ) : (
+          <p
+            role="alert"
+            className="rounded-xl bg-error-soft px-3.5 py-3 text-sm font-bold text-error"
+          >
+            {copy.common.errorTitle}
+          </p>
+        ))}
     </div>
   )
 }
