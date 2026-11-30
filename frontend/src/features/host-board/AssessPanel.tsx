@@ -130,7 +130,7 @@ function AssessForm({
 
       <div
         role="radiogroup"
-        aria-labelledby={titleId}
+        aria-label={t.statusLabel}
         className="flex flex-wrap gap-2"
       >
         {STATUS_OPTIONS.map((option) => (

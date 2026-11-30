@@ -173,6 +173,8 @@ export const copy = {
     noteCount: (n: number) => `${n}/300`,
     save: 'Save',
     cancel: 'Cancel',
+    // Accessible name of the Observed / Confirmed group (owner approved 2026-11-30, Host skill assessment review).
+    statusLabel: 'How sure are you?',
     assessConflict:
       "This player can't be changed now. The board was refreshed.",
   },

@@ -6,7 +6,7 @@
 | Status | `IN_REVIEW` |
 | Blueprint | §4 (observation after 2–3 games; `SELF_REPORTED`, `OBSERVED`, `CONFIRMED`; no automatic downgrade), §12 (`skill_assessment`, `player_profile.current_band`, `band_status`), §13 (`POST /host/sessions/{sessionId}/assessments`) |
 | Depends on | F06 |
-| Waiting for | Gate 3: owner browser check TC-16; copy decision for the status group label |
+| Waiting for | Gate 3: owner browser check TC-16 |
 | Suggested branch | `feature/host-assessment` |
 | Last updated | 2026-11-30 |
 
@@ -41,3 +41,4 @@ The host records a short private observation for a player in this session and co
 - 2026-11-30 — Plan and test cases written ([implement.md](implement.md): T01–T07, TC-01…TC-17); waiting for Gate 2.
 - 2026-11-30 — Gate 2 (plan) approved by the owner ("duyệt hết như đề xuất"): tasks T01–T07 and test cases TC-01…TC-17 as written, including agent-derived TC-05; build, full-flow test, review, then commit and push as for the previous features. Status `IN_PROGRESS`.
 - 2026-11-30 — Build loop finished: player-service + playmatch + gateway + frontend built; two review rounds (80 → 91/100; round-2 medium fixed after it), scope and privacy reviews no open high/medium (findings in [review.md](review.md)); `scripts/precommit.sh` PIPELINE OK; full-flow script E2E OK 15/15. AC-01…AC-05 PASS, AC-06 NOT VERIFIED (owner browser check TC-16). Committed and pushed on the owner's request. Status `IN_REVIEW`.
+- 2026-11-30 — Owner approved the status group label "How sure are you?" (review finding 6, option A); added to `copy/en.ts` and the design copy table.

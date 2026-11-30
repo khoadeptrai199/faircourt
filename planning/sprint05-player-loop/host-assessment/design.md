@@ -116,6 +116,7 @@ Where it runs:
 | `hostBoard.noteCount(n)` | {n}/300 | NEW | 2026-11-30 |
 | `hostBoard.save` | Save | NEW | 2026-11-30 |
 | `hostBoard.cancel` | Cancel | NEW (no plain "Cancel" key exists; "Keep" is used in confirm dialogs) | 2026-11-30 |
+| `hostBoard.statusLabel` | How sure are you? (accessible name of the Observed / Confirmed group) | NEW, added at Gate 3 review | 2026-11-30 |
 | `hostBoard.assessConflict` | This player can't be changed now. The board was refreshed. | NEW | 2026-11-30 |
 
 ## 8. Security and privacy checklist

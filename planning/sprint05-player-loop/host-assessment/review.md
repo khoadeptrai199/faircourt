@@ -8,7 +8,7 @@
 | `flow-reviewer` round 2 (fresh session) | 2026-11-30 | same, after fix round 1 | APPROVE, 91/100, all override gates PASS; 1 medium (focus lost after Save), lows |
 | `scope-guardian` | 2026-11-30 | same (before fix round 1) | 1 medium (same frontend error path), lows; no scope breach, no player-facing level or history, no unapproved route, dependency, config or copy |
 | `privacy-reviewer` | 2026-11-30 | same (before fix round 1) | no issues found; 2 low |
-| Owner | — | — | browser check TC-16 pending; one copy decision (finding 6) |
+| Owner | 2026-11-30 | finding 6 | option A approved ("duyệt hết như đề xuất"); browser check TC-16 pending |
 
 Review-round limit (2) reached; the round-2 medium and two lows were fixed directly after it and checked by the pipeline and the full-flow script, not by a third review.
 
@@ -21,7 +21,7 @@ Review-round limit (2) reached; the round-2 medium and two lows were fixed direc
 | 3 | medium | `HostBoardPage.tsx` `onAssessSave` | After a successful Save the board reloaded (loading state), so focus fell to the page body instead of the row button (design §7) | `refreshBoard()` instead of `reload()` | `FIXED` |
 | 4 | low | `AssessPanel.tsx` | Cancel enabled while saving | `disabled={saving}` | `FIXED` |
 | 5 | low | tests | 300-character boundary not tested; POST status in `PlayerServiceAccessIT` not pinned | Exact 300 characters; POST pinned to 400 | `FIXED` |
-| 6 | low | `AssessPanel.tsx` radio groups | Both groups use the panel title as accessible name; the status group needs its own name | Needs a new string → owner. Proposal: `hostBoard.statusLabel` = "How sure are you?" — or reuse nothing and keep as is | `OPEN` (owner copy decision) |
+| 6 | low | `AssessPanel.tsx` radio groups | Both groups use the panel title as accessible name; the status group needs its own name | Owner chose option A 2026-11-30: new string `hostBoard.statusLabel` = "How sure are you?" as the status group's `aria-label` | `FIXED` |
 | 7 | low | playmatch `guest.PlayerClient` ↔ `assessment.BandStatus` | Package cycle | Left as is (moving the enum means removing a file; not done without consent) | `OPEN` (low, follow-up) |
 | 8 | low | `AssessmentService.record` | LEFT / CLOSED checked without a lock across services; a "Mark as left" between check and write still stores the assessment | Accepted: no lock across an HTTP call; playmatch writes nothing | `ACCEPTED (recorded)` |
 | 9 | low | player internal route | Trusts `reviewerUserId`/`gameId` in the body; protected by the private network only | Same pattern as the other internal routes; existing backlog item (move to the identity token); pre-deployment gate | `ACCEPTED (backlog)` |
