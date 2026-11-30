@@ -6,7 +6,7 @@
 | Status | `IN_REVIEW` |
 | Blueprint | §6 (touch targets, contrast, status text + color, navigation), §16 (breakpoints, page-state matrix, keyboard), §17 checklist ("Phone layout works at 320px+; loading, empty, permission, expired access and conflict states are readable") |
 | Depends on | F12 |
-| Waiting for | Gate 3: owner browser checks TC-03…TC-05; confirm O-1 handling |
+| Waiting for | Gate 3: owner browser checks TC-03…TC-05 |
 | Suggested branch | `feature/responsive-a11y-polish` |
 | Last updated | 2026-11-30 |
 
@@ -36,3 +36,4 @@ Every screen works from 320px to desktop, every state is readable, colors pass c
 - 2026-11-30 — Gate 2 (plan) approved by the owner ("duyệt hết như đề xuất"): T01–T09, TC-01…TC-06 incl. agent-derived TC-02, owner list O-1…O-7; build, review, commit and push, then stop and report. Status `IN_PROGRESS`.
 - 2026-11-30 — Build loop finished: audit fixes T01–T08, contrast test, reviews (85/100, one high/medium refresh issue fixed), `scripts/precommit.sh` PIPELINE OK (Vitest 56), E2E smoke 12/12. AC-02 PASS; AC-01, AC-03, AC-04 NOT VERIFIED (owner browser checks). Committed and pushed. Status `IN_REVIEW`.
 - 2026-11-30 — Owner decisions on O-1…O-8 applied (O-1 without new copy, see implement.md; O-2 reuse login text; O-8 borders; O-4, O-6 unchanged). Pipeline PASS.
+- 2026-11-30 — Owner confirmed the O-1 handling (409 opens My game, no new copy).

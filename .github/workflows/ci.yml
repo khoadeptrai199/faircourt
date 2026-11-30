@@ -1,0 +1,66 @@
+# FairCourt CI (CI pipeline feature, owner approved 2026-11-30; blueprint §7, §17).
+# Same Docker Compose commands as scripts/precommit.sh, so the pinned versions (Dockerfiles, compose.yaml) are the
+# same as on the owner's machines. Check only: nothing is formatted, deployed or published. No secrets are used:
+# the run copies .env.example (development-only values, already public in the repository).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend verify (unit + PostgreSQL integration tests + spotless:check)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Development .env
+        run: cp .env.example .env
+      - name: mvn clean verify in the backend-test container (database faircourt_test)
+        run: docker compose --profile test run --rm --build backend-test mvn -B clean verify
+
+  frontend:
+    name: Frontend format check, unit tests, typecheck and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Development .env
+        run: cp .env.example .env
+      - name: format:check, Vitest, tsc and vite build in the frontend container
+        run: docker compose run --rm --build --no-deps frontend sh -c "npm run format:check && npm test && npm run build"
+
+  guards:
+    name: No forbidden files, no applied migration changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: No .env or .idea/ committed
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|(^|/)\.idea/'; then
+            echo "FAIL: remove the files above from git"
+            exit 1
+          fi
+      - name: No applied Flyway migration edited, renamed or deleted
+        env:
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: |
+          git fetch --no-tags origin "$BASE_REF"
+          changed="$(git diff --name-status "origin/$BASE_REF"...HEAD -- '*/db/migration/*.sql' | grep -E '^(M|D|R)' || true)"
+          if [ -n "$changed" ]; then
+            echo "$changed"
+            echo "FAIL: an existing migration was changed. Add a new V<n>__ file instead."
+            exit 1
+          fi
+          echo "OK"
