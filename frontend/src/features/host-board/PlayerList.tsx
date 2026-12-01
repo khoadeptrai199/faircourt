@@ -4,6 +4,8 @@ import type {
   HostBoardPlayer,
 } from '../../api/types'
 import AttendanceActions from './AttendanceActions'
+import { canAssessState } from './assess'
+import Button from '../../components/Button'
 import PlayerChip from '../../components/PlayerChip'
 import StatusBadge from '../../components/StatusBadge'
 import WaitIndicator from '../../components/WaitIndicator'
@@ -21,6 +23,7 @@ export default function PlayerList({
   busy,
   savingId,
   onChange,
+  onAssess,
 }: {
   state: AttendanceState
   players: HostBoardPlayer[]
@@ -33,6 +36,7 @@ export default function PlayerList({
   // The attendance row being saved, if the saving change is an attendance one.
   savingId: string | null
   onChange: (attendanceId: string, target: AttendanceTarget) => void
+  onAssess: (player: HostBoardPlayer) => void
 }) {
   const status = HOST_ATTENDANCE_STATUS[state]
   return (
@@ -63,6 +67,16 @@ export default function PlayerList({
                   <span className="text-sm font-bold text-subtle">
                     {copy.hostBoard.setsPlayed(player.matchesPlayed, minSets)}
                   </span>
+                  {canAssessState(state) && !gameClosed && (
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => onAssess(player)}
+                    >
+                      {copy.hostBoard.assess}
+                      <span className="sr-only"> {player.displayName}</span>
+                    </Button>
+                  )}
                   <AttendanceActions
                     name={player.displayName}
                     state={state}

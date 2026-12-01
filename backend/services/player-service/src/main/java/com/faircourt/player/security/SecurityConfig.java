@@ -17,6 +17,8 @@ import org.springframework.security.web.SecurityFilterChain;
  *   <li>Member profile (My attendance): {@code POST /internal/v1/players/members} and {@code GET
  *       /internal/v1/players/by-user/*}, internal, the same way.
  *   <li>Player levels (Host board): {@code POST /internal/v1/players/levels}, internal, the same way.
+ *   <li>Host assessment (Host skill assessment): {@code POST /internal/v1/players/*}{@code /assessments}, internal, the
+ *       same way.
  * </ul>
  */
 @Configuration
@@ -33,6 +35,9 @@ public class SecurityConfig {
                     .permitAll();
             // Private levels for the host board (Host board): internal, called by playmatch-service only (AD-15).
             auth.requestMatchers(HttpMethod.POST, "/internal/v1/players/levels").permitAll();
+            // Host assessment (Host skill assessment): internal, called by playmatch-service only (AD-15).
+            auth.requestMatchers(HttpMethod.POST, "/internal/v1/players/*/assessments")
+                    .permitAll();
         });
     }
 }

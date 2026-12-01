@@ -158,6 +158,20 @@ export type HostAttendanceChange = {
   availableSince: string
 }
 
+// POST /api/v1/host/games/{gameId}/assessments: the host's private level for one player (blueprint section 4).
+export type RecordAssessment = {
+  attendanceId: string
+  band: number
+  bandStatus: 'OBSERVED' | 'CONFIRMED'
+  note?: string
+}
+
+export type HostAssessment = {
+  attendanceId: string
+  band: number
+  bandStatus: BandStatus
+}
+
 // PATCH /api/v1/host/matches/{matchId}/start | finish | cancel: the match after the change.
 export type HostMatchState = {
   matchId: string

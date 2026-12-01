@@ -103,6 +103,14 @@ public record GatewayRouteTable(List<GatewayRoute> routes) {
                         RouteAccess.HOST,
                         playmatchUrl,
                         PLAYMATCH),
+                // Host skill assessment (blueprint sections 4, 13; design 3.1): the host sets one player's level.
+                new GatewayRoute(
+                        "host-assessments",
+                        Set.of(HttpMethod.POST),
+                        "/api/v1/host/games/*/assessments",
+                        RouteAccess.HOST,
+                        playmatchUrl,
+                        PLAYMATCH),
                 // Match confirm (blueprint section 13; design 3.1): the host saves one PLANNED match.
                 new GatewayRoute(
                         "host-matches",

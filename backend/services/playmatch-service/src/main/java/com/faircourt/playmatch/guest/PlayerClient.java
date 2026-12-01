@@ -3,6 +3,7 @@ package com.faircourt.playmatch.guest;
 import com.faircourt.common.web.ApiException;
 import com.faircourt.common.web.ErrorCode;
 import com.faircourt.common.web.RequestIdFilter;
+import com.faircourt.playmatch.assessment.BandStatus;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
@@ -62,6 +64,40 @@ public class PlayerClient {
             }
             throw new ApiException(ErrorCode.SERVICE_UNAVAILABLE);
         } catch (RestClientResponseException | ResourceAccessException e) {
+            throw new ApiException(ErrorCode.SERVICE_UNAVAILABLE);
+        }
+    }
+
+    private record AssessmentRequest(UUID gameId, UUID reviewerUserId, int band, BandStatus bandStatus, String note) {}
+
+    /** The level the profile holds after a host assessment. */
+    public record Assessed(Integer band, BandStatus bandStatus) {}
+
+    /**
+     * Stores a host's observation and the new level ({@code POST /internal/v1/players/{playerId}/assessments}). 404
+     * when player-service does not know the player; any other failure or an unreadable answer is 503. The write is
+     * never retried (AD-15). The note is never logged.
+     */
+    public Assessed recordAssessment(
+            UUID playerId, UUID gameId, UUID hostUserId, int band, BandStatus status, String note) {
+        try {
+            Assessed response = client.post()
+                    .uri("/internal/v1/players/{playerId}/assessments", playerId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header(RequestIdFilter.HEADER, RequestIdFilter.currentRequestId())
+                    .body(new AssessmentRequest(gameId, hostUserId, band, status, note))
+                    .retrieve()
+                    .body(Assessed.class);
+            if (response == null || response.band() == null || response.bandStatus() == null) {
+                throw new ApiException(ErrorCode.SERVICE_UNAVAILABLE);
+            }
+            return response;
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND)) {
+                throw new ApiException(ErrorCode.NOT_FOUND);
+            }
+            throw new ApiException(ErrorCode.SERVICE_UNAVAILABLE);
+        } catch (RestClientException e) {
             throw new ApiException(ErrorCode.SERVICE_UNAVAILABLE);
         }
     }

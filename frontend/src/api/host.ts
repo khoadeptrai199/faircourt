@@ -1,10 +1,23 @@
-import { apiGet, apiPatch } from './client'
+import { apiGet, apiPatch, apiPost } from './client'
 import type {
   AttendanceTarget,
+  HostAssessment,
   HostAttendanceChange,
   HostBoard,
   HostedGame,
+  RecordAssessment,
 } from './types'
+
+// Host write (blueprint sections 4, 13): record a private level for one player of this game.
+export function recordAssessment(request: {
+  gameId: string
+  body: RecordAssessment
+}): Promise<HostAssessment> {
+  return apiPost<HostAssessment>(
+    `/host/games/${encodeURIComponent(request.gameId)}/assessments`,
+    request.body,
+  )
+}
 
 // Host-only reads (blueprint section 13). `gameId` names the game, never the caller; the server checks the owner.
 export function getHostBoard(
