@@ -9,9 +9,9 @@ Branch: `feature/ci-pipeline`, cut from `feature/responsive-a11y-polish` (review
 | Task | Covers | Description | Status |
 |---|---|---|---|
 | T01 | AC-01…AC-03 | **`.github/workflows/ci.yml`.** `on: push` (all branches) + `pull_request`; `permissions: contents: read`; `concurrency` per ref with cancel-in-progress; three jobs on `ubuntu-24.04`, `timeout-minutes: 30`, each starting with `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1` (latest exact tag, looked up 2026-11-30 with `git ls-remote --tags`; `fetch-depth: 0` for the guard job) and `cp .env.example .env`. **backend**: `docker compose --profile test run --rm --build backend-test mvn -B clean verify`. **frontend**: `docker compose run --rm --no-deps frontend sh -c "npm ci && npm run format:check && npm test && npm run build"` if the container does not already install (checked at build; same command as precommit step 4 otherwise). **guards**: forbidden tracked files (`git ls-files` for `.env`, `.idea/`), migration guard (`git diff --name-status origin/<base>...HEAD -- '*/db/migration/*.sql'`, fail on M/D/R; base = PR base branch, or `main` on push). | `DONE` |
-| T02 | AC-01, AC-02 | **First run.** Commit + push the branch → read the run with `git`-free means: the GitHub Actions page (owner) or the public API `https://api.github.com/repos/<owner>/<repo>/actions/runs?branch=feature/ci-pipeline` (no personal data sent); record status, duration and the `faircourt_test` line. Fix and re-push if a job fails (no weakening of checks). | `TODO` |
-| T03 | AC-01 | **Failing path (D-3).** Branch `ci-check-format` from this branch with one deliberately mis-formatted Java line → push → run must fail on `spotless:check`; record the link. Ask the owner before deleting the branch on GitHub. | `TODO` |
-| T04 | all | **Docs + review.** `implement.md` evidence; `.claude/flow/maps/index.md` (CI line); fresh-session `flow-reviewer` + `scope-guardian` (privacy not needed: no app code; run it anyway if time); `review.md`. | `TODO` |
+| T02 | AC-01, AC-02 | **First run.** Commit + push the branch → read the run with `git`-free means: the GitHub Actions page (owner) or the public API `https://api.github.com/repos/<owner>/<repo>/actions/runs?branch=feature/ci-pipeline` (no personal data sent); record status, duration and the `faircourt_test` line. Fix and re-push if a job fails (no weakening of checks). | `DONE` (owner read the run: green) |
+| T03 | AC-01 | **Failing path (D-3).** Branch `ci-check-format` from this branch with one deliberately mis-formatted Java line → push → run must fail on `spotless:check`; record the link. Ask the owner before deleting the branch on GitHub. | `IN_PROGRESS` (pushed 2026-12-01; owner reads the result) |
+| T04 | all | **Docs + review.** `implement.md` evidence; `.claude/flow/maps/index.md` (CI line); fresh-session `flow-reviewer` + `scope-guardian` (privacy not needed: no app code; run it anyway if time); `review.md`. | `DONE` (2026-12-01; two findings wait for the owner, see review.md) |
 
 ## Test cases
 
@@ -30,6 +30,7 @@ Branch: `feature/ci-pipeline`, cut from `feature/responsive-a11y-polish` (review
 | `.github/workflows/ci.yml` | added | T01 |
 | `.claude/flow/maps/index.md` | changed | T04 |
 | `planning/sprint06-acceptance/ci-pipeline/review.md` | added | T04 |
+| `planning/README.md`, `planning/ROADMAP.md`, `planning/sprint06-acceptance/SPRINT.md`, feature `README.md`, `responsive-a11y-polish/README.md` | changed | status sync and decision log (planning workflow) |
 
 Deleted files: none in the repo. The throw-away GitHub branch `ci-check-format` (T03) is removed only after the owner says yes.
 
@@ -41,15 +42,21 @@ Deleted files: none in the repo. The throw-away GitHub branch `ci-check-format` 
 | 2026-11-30 | Windows | `git ls-remote --tags https://github.com/actions/checkout` | latest exact tag `v7.0.1` = `3d3c42e5aac5ba805825da76410c181273ba90b1` (lightweight tag) |
 | 2026-11-30 | Windows (WSL push) | commit `716037d` + `git push -u origin feature/ci-pipeline` | PASS — GitHub should start the first CI run |
 | 2026-11-30 | Windows + WSL | `curl https://api.github.com/repos/…/actions/runs?branch=feature/ci-pipeline` | FAIL: no connection (HTTP `000`) from this machine; the run result could not be read — owner reads it on the GitHub Actions page |
+| 2026-12-01 | — (owner, GitHub Actions page) | first CI run of `feature/ci-pipeline` | owner reported "CI chạy xanh rồi" (green). Duration and the `faircourt_test` log line were not read by Claude |
+| 2026-12-01 | Windows (Git Bash) | `curl https://api.github.com/` | FAIL: HTTP `000` again; still no API access from this machine |
+| 2026-12-01 | Windows (Git Bash) | `git switch -c ci-check-format` from `feature/ci-pipeline` (`508039f`); one line in `RatingServiceApplication.java` changed to `SpringApplication.run(  RatingServiceApplication.class,args );`; commit `03eac36` | PASS (throw-away branch only; `feature/ci-pipeline` unchanged) |
+| 2026-12-01 | WSL (SSH) | `git push -u origin ci-check-format` | PASS: new branch on GitHub. Its run result is read by the owner (expected: backend fails at `spotless:check`, frontend and guards green) |
+| 2026-12-01 | WSL | `bash scripts/precommit.sh` on `feature/ci-pipeline` (with the doc changes above) | PASS: `PIPELINE OK`, exit 0 (TC-05) |
 
 ## Acceptance evidence
 
 | AC | Check | Result | Evidence |
 |---|---|---|---|
-| AC-01 | TC-01, TC-02, TC-05 | `NOT VERIFIED` | not built yet |
-| AC-02 | TC-03 | `NOT VERIFIED` | not built yet |
-| AC-03 | TC-04 | `NOT VERIFIED` | not built yet |
+| AC-01 | TC-01, TC-02, TC-05 | TC-01 `PASS` (owner-reported; run link and duration not recorded yet); TC-02 `NOT VERIFIED` (run of `ci-check-format` not read yet); TC-05 `PASS` (2026-12-01, WSL) | owner report 2026-12-01; commands above |
+| AC-02 | TC-03 | `NOT VERIFIED` | the `faircourt_test` line in the backend job log was not read by Claude (no API access); owner can check the "mvn clean verify" step log |
+| AC-03 | TC-04 | `PASS` (by reading) | `ci.yml`: `runs-on: ubuntu-24.04` in all three jobs; only `actions/checkout`, pinned by SHA `3d3c42e…` with `# v7.0.1`; images come only from the Dockerfiles and `compose.yaml`. Not pinned: the Docker Engine and Compose versions installed on the GitHub runner image (they can differ from local Compose v5.1.4) |
 
 ## Deviations from the design
 
-- none
+- Frontend job: `docker compose run --rm --build --no-deps frontend …` adds `--build` compared with pipeline step 4, because a fresh CI runner has no built frontend image. The image installs `node_modules` at build, so no separate `npm ci` (closes the T01 note). Same checks, same pinned image.
+- Guards job: `timeout-minutes: 10` instead of the 30 min in design §3 / T01 (the job only runs `git` commands). Shorter limit, no check weakened.

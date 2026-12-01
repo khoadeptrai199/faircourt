@@ -6,9 +6,9 @@
 | Status | `IN_PROGRESS` |
 | Blueprint | §7 ("GitHub Actions for build/tests when repository exists"), §17 ("CI runs backend tests and frontend build") |
 | Depends on | F01 |
-| Waiting for | Owner: read the first CI run on GitHub Actions (api.github.com not reachable from this machine) |
+| Waiting for | Owner: read the `ci-check-format` run (expected red at `spotless:check`) + OK to delete that branch; run link + duration of the green run |
 | Suggested branch | `feature/ci-pipeline` |
-| Last updated | 2026-11-30 |
+| Last updated | 2026-12-01 |
 
 ## Goal
 
@@ -34,3 +34,4 @@ Every push and pull request runs the same checks as the local pre-commit pipelin
 - 2026-11-30 — Plan and test cases written ([implement.md](implement.md): T01–T04, TC-01…TC-05); waiting for Gate 2.
 - 2026-11-30 — Gate 2 (plan) approved by the owner ("duyệt hết như đề xuất"): T01–T04, TC-01…TC-05; then stop and report. Status `IN_PROGRESS`.
 - 2026-11-30 — Workflow built and pushed (`716037d`). First run result NOT VERIFIED: api.github.com unreachable from this machine. T03 (failing-format branch) waits until a run can be read. Stopped on owner request.
+- 2026-12-01 — Owner reported the first CI run of `feature/ci-pipeline` green. T03: throw-away branch `ci-check-format` (`03eac36`, one mis-formatted line) pushed; its result is read by the owner. T04: fresh-session reviews started.
