@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Sprint | S07 Discovery |
-| Status | `WAITING_APPROVAL` |
+| Status | `APPROVED` |
 | Blueprint | §1 (out of the first release; post-MVP by owner direction), §3, §13, §16 |
 | Depends on | F08 (Create game), F06 (Host board), F03 (Public game page) |
-| Waiting for | Gate 1: owner approves design.md (D-1 … D-8, copy table) |
+| Waiting for | Gate 2: owner approves the plan and test cases in implement.md; demo venue points (OD-27 b) |
 | Suggested branch | `feature/game-list` |
 | Last updated | 2026-12-01 |
 
@@ -36,11 +36,12 @@ A visitor opens "Find a game" and sees the open walk-in games in Ho Chi Minh Cit
 
 | ID | Question | Status |
 |---|---|---|
-| OD-27 | Source of the real venue rows (no invented venues) | open |
-| OD-28 | Area labels: old district names or new wards | open |
-| OD-29 | Host can turn listing off / on after creation | open |
+| OD-27 | Source of the real venue rows (no invented venues) | DECIDED 2026-12-01: owner sends the real list; clearly fake demo rows at owner-picked points meanwhile |
+| OD-28 | Area labels: old district names or new wards | DECIDED 2026-12-01: familiar old district names |
+| OD-29 | Host can turn listing off / on after creation | DECIDED 2026-12-01: yes, switch on the host board while open |
 
 ## Decision log
 
 - 2026-12-01 — Owner asked to start the Discovery design. Owner choices: list first, map next (new sprint S07); host opts in per game, default off; fixed venue list; filters date / time, area, price + format, distance.
 - 2026-12-01 — Design drafted ([design.md](design.md)); waiting for Gate 1.
+- 2026-12-01 — Gate 1 (spec) approved by the owner: all recommendations (OD-27 a+b, OD-28 a, OD-29 a; D-4 … D-8 and the copy table as written). Status `APPROVED`.

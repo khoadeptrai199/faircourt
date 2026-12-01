@@ -1,6 +1,6 @@
 # F22 design — Game list with filters
 
-Status: `WAITING_APPROVAL`
+Status: `APPROVED` (2026-12-01, by owner: all recommendations — D-1 (a)+(b), D-2 (a), D-3 (a), D-4…D-8 as written, copy table as written)
 
 Branch: `feature/game-list`, from `main` (`3d57f03`).
 

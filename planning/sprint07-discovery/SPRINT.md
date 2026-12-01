@@ -12,7 +12,7 @@
 
 | ID | Feature | Status |
 |---|---|---|
-| F22 | [Game list with filters](game-list/README.md) | `WAITING_APPROVAL` |
+| F22 | [Game list with filters](game-list/README.md) | `APPROVED` |
 | F23 | [Game map](game-map/README.md) | `BACKLOG` |
 
 ## Why this order
