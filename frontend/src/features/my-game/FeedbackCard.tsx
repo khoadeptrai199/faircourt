@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from 'react'
+import { ApiError } from '../../api/errors'
 import { giveFeedback } from '../../api/attendance'
 import type { FeedbackDue, FeedbackFit } from '../../api/types'
 import Button from '../../components/Button'
@@ -14,11 +15,18 @@ type Props = {
   due: FeedbackDue
   // Reads the page again: after an answer or a conflict the prompt goes away.
   onDone: () => void
+  // The answer got 401 (guest access gone): the page shows its expired view.
+  onExpired: () => void
 }
 
 // Private one-tap question after a finished match (blueprint section 4). Three real buttons, one per row on phones,
 // a row from 768 px; disabled while saving. Nobody else sees the answer.
-export default function FeedbackCard({ gameId, due, onDone }: Props) {
+export default function FeedbackCard({
+  gameId,
+  due,
+  onDone,
+  onExpired,
+}: Props) {
   const send = useCallback(
     (fit: FeedbackFit) => giveFeedback(gameId, due.matchId, fit),
     [gameId, due.matchId],
@@ -29,6 +37,14 @@ export default function FeedbackCard({ gameId, due, onDone }: Props) {
   useEffect(() => {
     if (finished) onDone()
   }, [finished, onDone])
+
+  const unauthorized =
+    answer.status === 'error' &&
+    answer.error instanceof ApiError &&
+    answer.error.status === 401
+  useEffect(() => {
+    if (unauthorized) onExpired()
+  }, [unauthorized, onExpired])
 
   const saving = answer.status === 'saving'
 

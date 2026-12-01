@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import {
   changeAttendance,
@@ -23,6 +23,7 @@ import Logo from '../../components/Logo'
 import { copy } from '../../copy/en'
 import { useAsync } from '../../hooks/useAsync'
 import { useMutation, type MutationState } from '../../hooks/useMutation'
+import { HOST_ATTENDANCE_STATUS } from '../../lib/status'
 import AssessPanel from './AssessPanel'
 import CourtActions, { type MatchAction } from './CourtActions'
 import GameStrip from './GameStrip'
@@ -84,13 +85,47 @@ export default function HostBoardPage() {
   const { reset: resetAssess } = assess
 
   // One change at a time: every action button is disabled while one is saving. After a change (or a 409) the
-  // board is read again.
+  // board is read again with refresh(): no loading flash, so scroll position and focus stay where they were.
   useEffect(() => {
-    if (changeStatus === 'success' || changeStatus === 'conflict') reload()
-  }, [changeStatus, reload])
+    if (changeStatus === 'success' || changeStatus === 'conflict') {
+      refreshBoard()
+    }
+    // A failed change gets no refresh; drop the focus target so a later, unrelated update does not move focus.
+    if (changeStatus === 'error') focusAfter.current = null
+  }, [changeStatus, refreshBoard])
   useEffect(() => {
-    if (matchStatus === 'success' || matchStatus === 'conflict') reload()
-  }, [matchStatus, reload])
+    if (matchStatus === 'success' || matchStatus === 'conflict') {
+      refreshBoard()
+    }
+    if (matchStatus === 'error') focusAfter.current = null
+  }, [matchStatus, refreshBoard])
+
+  // Keyboard focus after a change: the button that was used goes back under focus; when the new board no longer has
+  // it (the player moved to another list, the match ended), focus goes to the heading of the list it was in, or to
+  // the page title for a match.
+  const focusAfter = useRef<{
+    button: Element | null
+    listLabel: string | null
+  } | null>(null)
+  const boardData = board.status === 'success' ? board.data : null
+  useEffect(() => {
+    const wanted = focusAfter.current
+    if (!wanted || !boardData) return
+    focusAfter.current = null
+    if (wanted.button instanceof HTMLElement && wanted.button.isConnected) {
+      wanted.button.focus()
+      return
+    }
+    const heading = wanted.listLabel
+      ? [...document.querySelectorAll('section[aria-label]')]
+          .find((s) => s.getAttribute('aria-label') === wanted.listLabel)
+          ?.querySelector('h3')
+      : document.getElementById('host-board-title')
+    if (heading instanceof HTMLElement) {
+      heading.tabIndex = -1
+      heading.focus()
+    }
+  }, [boardData])
 
   useEffect(() => {
     // refresh() keeps the dialog and the typed form mounted; reload() would show the loading state.
@@ -124,6 +159,7 @@ export default function HostBoardPage() {
   const assessForbidden = assess.status === 'error' && isForbidden(assess.error)
 
   const onMatchAction = (matchId: string, action: MatchAction) => {
+    focusAfter.current = { button: document.activeElement, listLabel: null }
     setActingMatchId(matchId)
     setActingAction(action)
     void matchChange.run({ matchId, action })
@@ -134,6 +170,13 @@ export default function HostBoardPage() {
     matchChange.status === 'error' && isForbidden(matchChange.error)
 
   const onChange = (attendanceId: string, state: AttendanceTarget) => {
+    const from = boardData?.players.find(
+      (p) => p.attendanceId === attendanceId,
+    )?.state
+    focusAfter.current = {
+      button: document.activeElement,
+      listLabel: from ? HOST_ATTENDANCE_STATUS[from].label : null,
+    }
     setChangingId(attendanceId)
     void change.run({ gameId, attendanceId, state })
   }
@@ -187,32 +230,37 @@ export default function HostBoardPage() {
               return <NotFound />
             case 'success':
               return (
-                <Board
-                  board={board.data}
-                  onRefresh={refresh}
-                  change={change}
-                  matchChange={matchChange}
-                  assess={assess}
-                  assessId={assessId}
-                  busy={
-                    changeStatus === 'saving' ||
-                    matchStatus === 'saving' ||
-                    assessStatus === 'saving'
-                  }
-                  savingId={changeStatus === 'saving' ? changingId : null}
-                  matchSavingId={
-                    matchStatus === 'saving' ? actingMatchId : null
-                  }
-                  matchSavingAction={
-                    matchStatus === 'saving' ? actingAction : null
-                  }
-                  onChange={onChange}
-                  onMatchAction={onMatchAction}
-                  onAssess={onAssess}
-                  onAssessSave={onAssessSave}
-                  onAssessCancel={onAssessCancel}
-                  onAssessRetry={onAssessRetry}
-                />
+                <>
+                  {board.refreshError !== null && (
+                    <ErrorBanner onRetry={refreshBoard} />
+                  )}
+                  <Board
+                    board={board.data}
+                    onRefresh={refresh}
+                    change={change}
+                    matchChange={matchChange}
+                    assess={assess}
+                    assessId={assessId}
+                    busy={
+                      changeStatus === 'saving' ||
+                      matchStatus === 'saving' ||
+                      assessStatus === 'saving'
+                    }
+                    savingId={changeStatus === 'saving' ? changingId : null}
+                    matchSavingId={
+                      matchStatus === 'saving' ? actingMatchId : null
+                    }
+                    matchSavingAction={
+                      matchStatus === 'saving' ? actingAction : null
+                    }
+                    onChange={onChange}
+                    onMatchAction={onMatchAction}
+                    onAssess={onAssess}
+                    onAssessSave={onAssessSave}
+                    onAssessCancel={onAssessCancel}
+                    onAssessRetry={onAssessRetry}
+                  />
+                </>
               )
             case 'error':
               switch (statusOf(board.error)) {
@@ -336,7 +384,13 @@ function Board({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-extrabold">{t.title}</h1>
+        <h1
+          id="host-board-title"
+          tabIndex={-1}
+          className="text-xl font-extrabold"
+        >
+          {t.title}
+        </h1>
         <Button variant="secondary" onClick={onRefresh}>
           {t.refresh}
         </Button>
@@ -402,7 +456,7 @@ function Board({
       )}
 
       <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,1fr)_340px] md:items-start md:gap-6">
-        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 xl:grid-cols-3">
+        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-1 md:overflow-visible md:px-0 lg:grid-cols-2 xl:grid-cols-3">
           {courts.map((court) => {
             const m = court.match
             return (

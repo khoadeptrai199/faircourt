@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router'
+import { ApiError } from '../../api/errors'
 import { createGame } from '../../api/games'
 import Button from '../../components/Button'
 import ErrorBanner from '../../components/ErrorBanner'
@@ -113,6 +114,11 @@ function CreateGameForm() {
   const shown = (key: FieldKey): FieldError | undefined =>
     submitted || touched[key] ? errors[key] : undefined
   const saving = create.status === 'saving'
+  // The session ended while the host filled the form: sign in again, then come back here.
+  const signedOut =
+    create.status === 'error' &&
+    create.error instanceof ApiError &&
+    create.error.status === 401
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }))
@@ -152,6 +158,8 @@ function CreateGameForm() {
     )
     return ids.length > 0 ? ids.join(' ') : undefined
   }
+
+  if (signedOut) return <Navigate to={LOGIN_PATH} replace />
 
   const nextDay = endsNextDay(values)
   const instants = toInstants(values)
@@ -423,7 +431,21 @@ function RadioButton({
         onChange={onSelect}
         className="peer sr-only"
       />
-      <span className="flex min-h-12 min-w-14 cursor-pointer items-center justify-center rounded-xl border-2 border-ink/25 bg-surface px-4 text-base font-extrabold peer-checked:border-action peer-checked:bg-action peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-action peer-disabled:cursor-not-allowed peer-disabled:opacity-60">
+      <span className="flex min-h-12 min-w-14 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-ink/55 bg-surface px-4 text-base font-extrabold peer-checked:border-action peer-checked:bg-action peer-checked:text-white peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-action peer-disabled:cursor-not-allowed peer-disabled:opacity-60">
+        {checked && (
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m5 12.5 4.5 4.5L19 7" />
+          </svg>
+        )}
         {label}
       </span>
     </label>

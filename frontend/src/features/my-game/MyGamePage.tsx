@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../../api/errors'
 import { getMyAttendance } from '../../api/attendance'
@@ -31,14 +31,19 @@ export default function MyGamePage() {
     [gameId],
   )
   const mine = useAsync(load)
+  // The feedback answer got 401: the guest access is gone, so the page shows the same view as a 401 on load.
+  const [feedbackExpired, setFeedbackExpired] = useState(false)
+  const onFeedbackExpired = useCallback(() => setFeedbackExpired(true), [])
   usePolling(
     mine.refresh,
     POLL_MS,
-    pollingWanted(
-      mine.status,
-      mine.status === 'error' ? statusOf(mine.error) : null,
-      mine.status === 'success' ? mine.data.attendanceState : null,
-    ),
+    // No polling once the access is known to be gone (the Expired view is shown).
+    !feedbackExpired &&
+      pollingWanted(
+        mine.status,
+        mine.status === 'error' ? statusOf(mine.error) : null,
+        mine.status === 'success' ? mine.data.attendanceState : null,
+      ),
   )
   // The public code (not secret) comes in the query so the page can link back; anything else in the query is ignored.
   const [query] = useSearchParams()
@@ -47,7 +52,7 @@ export default function MyGamePage() {
 
   return (
     <div className="min-h-dvh bg-background text-ink">
-      <header className="mx-auto flex max-w-[1080px] items-center px-5 pt-4 pb-2 md:px-6 md:pt-6 md:pb-3">
+      <header className="mx-auto flex max-w-[720px] items-center px-5 pt-4 pb-2 md:px-6 md:pt-6 md:pb-3">
         <Logo />
       </header>
       <main className="mx-auto flex max-w-[720px] flex-col gap-4 px-4 pt-2 pb-12 md:pt-3">
@@ -63,8 +68,12 @@ export default function MyGamePage() {
             case 'empty':
               return <NotJoined code={code} />
             case 'success':
+              if (feedbackExpired) return <Expired code={code} />
               return (
                 <>
+                  {mine.refreshError !== null && (
+                    <ErrorBanner onRetry={mine.refresh} />
+                  )}
                   <Card me={mine.data} />
                   {showFeedback(mine.data) && (
                     <FeedbackCard
@@ -72,6 +81,7 @@ export default function MyGamePage() {
                       gameId={gameId}
                       due={mine.data.feedbackDue}
                       onDone={mine.refresh}
+                      onExpired={onFeedbackExpired}
                     />
                   )}
                   <Button

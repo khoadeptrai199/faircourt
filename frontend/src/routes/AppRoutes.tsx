@@ -36,7 +36,7 @@ export default function AppRoutes() {
 function PageNotFound() {
   return (
     <div className="min-h-dvh bg-background text-ink">
-      <header className="mx-auto flex max-w-[1080px] items-center px-5 pt-4 pb-2 md:px-6 md:pt-6">
+      <header className="mx-auto flex max-w-[720px] items-center px-5 pt-4 pb-2 md:px-6 md:pt-6">
         <Logo />
       </header>
       <main className="mx-auto max-w-[720px] px-4 py-6 md:py-10">

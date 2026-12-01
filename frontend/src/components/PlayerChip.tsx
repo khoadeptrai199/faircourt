@@ -24,8 +24,10 @@ export default function PlayerChip({
           : null
   return (
     <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-surface px-3 py-2">
-      <span className="text-base font-extrabold">{player.displayName}</span>
-      <span className="rounded-full border-2 border-ink/20 px-2 text-sm font-bold text-muted">
+      <span className="min-w-0 text-base font-extrabold [overflow-wrap:anywhere]">
+        {player.displayName}
+      </span>
+      <span className="rounded-full border-2 border-ink/55 px-2 text-sm font-bold text-muted">
         {player.band === null ? t.levelUnknown : t.level(player.band)}
       </span>
       {provisional && (

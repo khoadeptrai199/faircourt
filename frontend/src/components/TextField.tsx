@@ -19,7 +19,7 @@ export default function TextField({
       </label>
       <input
         id={id}
-        className={`min-h-12 rounded-xl border-2 border-ink/25 bg-surface px-3.5 text-base text-ink focus-visible:border-action focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-action/40 ${className}`}
+        className={`min-h-12 rounded-xl border-2 border-ink/55 bg-surface px-3.5 text-base text-ink focus-visible:border-action focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-action/40 ${className}`}
         {...rest}
       />
     </div>

@@ -4,8 +4,9 @@
 // in the design file and come with their own features (backlog L-20…L-22).
 // "Host login" links to /login (Account login feature); when signed in the header shows the email and "Sign out".
 import { useCallback } from 'react'
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { logout } from '../../api/account'
+import { ApiError } from '../../api/errors'
 import { getHostedGames } from '../../api/host'
 import type { HostedGame } from '../../api/types'
 import Button from '../../components/Button'
@@ -44,8 +45,11 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto max-w-[1080px] px-4 pt-2 pb-12 md:px-6 md:pt-3">
-        {account.status === 'signedIn' && <HostedGames />}
-
+        {account.status === 'error' && (
+          <div className="mb-4">
+            <ErrorBanner onRetry={account.reload} />
+          </div>
+        )}
         <section
           aria-labelledby="home-title"
           className="relative overflow-hidden rounded-[28px] bg-action px-[22px] py-[26px] text-white md:rounded-[32px] md:px-12 md:py-16"
@@ -68,6 +72,8 @@ export default function HomePage() {
             </p>
           </div>
         </section>
+
+        {account.status === 'signedIn' && <HostedGames />}
 
         <section aria-labelledby="how-title" className="mt-8 md:mt-12">
           <h2
@@ -184,7 +190,7 @@ function HostedGames() {
   const games = useAsync(load, (list) => list.length === 0)
 
   return (
-    <section aria-labelledby="hosted-title" className="mb-8 md:mb-12">
+    <section aria-labelledby="hosted-title" className="mt-8 md:mt-12">
       <h2
         id="hosted-title"
         className="px-1 text-[22px] font-black tracking-tight md:text-[28px]"
@@ -221,6 +227,18 @@ function HostedGames() {
                 </ul>
               )
             case 'error':
+              // The account check said signed in, but the list answered 401: the session ended meanwhile.
+              if (
+                games.error instanceof ApiError &&
+                games.error.status === 401
+              ) {
+                return (
+                  <Navigate
+                    to={`/login?next=${encodeURIComponent('/')}`}
+                    replace
+                  />
+                )
+              }
               return <ErrorBanner onRetry={games.reload} />
             default: {
               const unreachable: never = games

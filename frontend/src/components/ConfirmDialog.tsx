@@ -22,6 +22,7 @@ export default function ConfirmDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const bodyId = useId()
 
   useEffect(() => {
     const dialog = ref.current
@@ -34,6 +35,7 @@ export default function ConfirmDialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      aria-describedby={bodyId}
       onClose={onCancel}
       className="m-auto w-[min(92vw,420px)] rounded-[20px] border-2 border-ink bg-surface p-5 text-ink backdrop:bg-ink/40"
     >
@@ -41,7 +43,9 @@ export default function ConfirmDialog({
         <h2 id={titleId} className="text-xl font-extrabold">
           {title}
         </h2>
-        <p className="text-base">{body}</p>
+        <p id={bodyId} className="text-base">
+          {body}
+        </p>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={onCancel}>
             {cancelLabel}

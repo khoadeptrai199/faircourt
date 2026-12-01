@@ -60,6 +60,13 @@ export default function JoinPage() {
   const game = useAsync(loadGame)
   const gameId = game.status === 'success' ? game.data.gameId : null
   const saving = join.status === 'saving'
+  // A closed or unknown game cannot be joined: say so before the name step instead of after the last question.
+  const unavailable =
+    game.status === 'error' && statusOf(game.error) === 404
+      ? copy.publicGame.notFoundTitle
+      : game.status === 'success' && game.data.state !== 'OPEN'
+        ? copy.publicGame.closedNote
+        : null
   // A 400 means the server refused the name (the answers always come from the cards), so show the name step again.
   const refused = join.status === 'error' && statusOf(join.error) === 400
 
@@ -168,6 +175,15 @@ export default function JoinPage() {
       {(() => {
         switch (join.status) {
           case 'idle':
+            if (unavailable) {
+              return (
+                <>
+                  <Notice role="alert">{unavailable}</Notice>
+                  <BackHomeLink />
+                </>
+              )
+            }
+            return form
           case 'saving':
             return form
           case 'success':

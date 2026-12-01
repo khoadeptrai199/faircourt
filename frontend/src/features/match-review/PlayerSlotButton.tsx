@@ -24,7 +24,7 @@ export default function PlayerSlotButton({
       aria-pressed={isSelected}
       disabled={disabled}
       onClick={() => onTap(slot)}
-      className={`relative flex min-h-11 w-full items-center rounded-xl text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-action disabled:cursor-not-allowed ${isSelected ? 'ring-4 ring-action' : 'ring-2 ring-ink/15'}`}
+      className={`relative flex min-h-11 w-full items-center rounded-xl bg-surface pr-10 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-action disabled:cursor-not-allowed ${isSelected ? 'ring-4 ring-action' : 'ring-2 ring-ink/55'}`}
     >
       <PlayerChip player={player} />
       {isSelected && (

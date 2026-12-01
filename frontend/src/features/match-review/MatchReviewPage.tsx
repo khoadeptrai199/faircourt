@@ -299,10 +299,11 @@ function CourtConfirm({
   }
 
   const saving = mutation.status === 'saving'
+  // After a 409 the suggestion is stale: Confirm stays off until "Refresh suggestions" reads the board again.
   const button = (
     <Button
       onClick={confirm}
-      disabled={saving || frozen}
+      disabled={saving || frozen || mutation.status === 'conflict'}
       className="min-h-12 w-full"
     >
       {saving ? copy.hostBoard.saving : t.confirm}

@@ -24,7 +24,7 @@ export default function QuestionStep({
         {t.answers.map((label, answer) => (
           <label
             key={label}
-            className="flex min-h-14 cursor-pointer items-center rounded-2xl border-2 border-ink/25 bg-surface px-4 text-base font-bold has-checked:border-action has-checked:bg-highlight has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-action has-disabled:cursor-not-allowed has-disabled:text-muted"
+            className="flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-2xl border-2 border-ink/55 bg-surface px-4 text-base font-bold has-checked:border-action has-checked:bg-highlight has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-action has-disabled:cursor-not-allowed has-disabled:text-muted"
           >
             <input
               type="radio"
@@ -35,6 +35,20 @@ export default function QuestionStep({
               className="sr-only"
             />
             {label}
+            {value === answer && (
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5 shrink-0 text-action"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m5 12.5 4.5 4.5L19 7" />
+              </svg>
+            )}
           </label>
         ))}
       </div>
