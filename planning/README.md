@@ -19,7 +19,7 @@ Last updated: 2026-11-30
 | [S03 Host board](sprint03-host-board/SPRINT.md) | Host board, approve/rest/leave, create game | Host sees full board; other account 403 | ACTIVE |
 | [S04 Match loop](sprint04-match-loop/SPRINT.md) | Suggest, swap, confirm, start, finish, cancel | §17 step 3 gate | ACTIVE |
 | [S05 Player loop](sprint05-player-loop/SPRINT.md) | My game, polling, feedback, host assessment | §17 step 4 gate | ACTIVE |
-| [S06 Acceptance](sprint06-acceptance/SPRINT.md) | E2E smoke, responsive/a11y polish, CI | §0 demo + §17 checklist | PLANNED |
+| [S06 Acceptance](sprint06-acceptance/SPRINT.md) | E2E smoke, responsive/a11y polish, CI | §0 demo + §17 checklist | ACTIVE |
 
 ## Features
 
@@ -44,7 +44,7 @@ Last updated: 2026-11-30
 | F12 | My game: own assignment + polling | S05 | IN_REVIEW | F05, F11 | Owner: browser check TC-11 (polling) | [README](sprint05-player-loop/my-match-assignment/README.md) · [design](sprint05-player-loop/my-match-assignment/design.md) · [implement](sprint05-player-loop/my-match-assignment/implement.md) · [review](sprint05-player-loop/my-match-assignment/review.md) |
 | F13 | Match-fit feedback | S05 | IN_REVIEW | F12 | Owner: browser check TC-22 | [README](sprint05-player-loop/match-feedback/README.md) · [design](sprint05-player-loop/match-feedback/design.md) · [implement](sprint05-player-loop/match-feedback/implement.md) · [review](sprint05-player-loop/match-feedback/review.md) |
 | F14 | Host skill assessment | S05 | IN_REVIEW | F06 | Owner: browser check TC-16 | [README](sprint05-player-loop/host-assessment/README.md) · [design](sprint05-player-loop/host-assessment/design.md) · [implement](sprint05-player-loop/host-assessment/implement.md) · [review](sprint05-player-loop/host-assessment/review.md) |
-| F15 | End-to-end smoke test + acceptance check | S06 | BACKLOG | F13 | OD-08 | [README](sprint06-acceptance/e2e-smoke-test/README.md) |
+| F15 | End-to-end smoke test + acceptance check | S06 | IN_REVIEW | F13 | Owner: §17 lines 8–9 | [README](sprint06-acceptance/e2e-smoke-test/README.md) · [design](sprint06-acceptance/e2e-smoke-test/design.md) · [implement](sprint06-acceptance/e2e-smoke-test/implement.md) · [review](sprint06-acceptance/e2e-smoke-test/review.md) |
 | F16 | Responsive + accessibility polish | S06 | BACKLOG | F12 | — | [README](sprint06-acceptance/responsive-a11y-polish/README.md) |
 | F17 | CI pipeline | S06 | BACKLOG | F01 | OD-09 | [README](sprint06-acceptance/ci-pipeline/README.md) |
 

@@ -24,6 +24,7 @@
 		<module>services/player-service</module>
 		<module>services/playmatch-service</module>
 		<module>services/rating-service</module>
+		<module>tests/e2e-smoke</module>
 	</modules>
 
 	<properties>
