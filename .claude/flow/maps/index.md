@@ -35,3 +35,5 @@ Frontend unit tests: Vitest 5.1.0 (`npm test` = `vitest run`, no config file, fi
 ## Validators
 
 `scripts/precommit.sh` (full pipeline; frontend step runs `format:check`, `npm test`, `build` since Match confirm), fast commands in `.claude/flow/config.json`.
+
+CI (CI pipeline, 2026-12-01): `.github/workflows/ci.yml` runs on push to `main` and on every pull request, on `ubuntu-24.04`, with the same Docker Compose commands as the pipeline: `backend` (`backend-test`: `mvn -B clean verify`), `frontend` (`format:check`, `npm test`, `build`), `guards` (no `.env` / `.idea/` tracked; no applied migration changed: against the PR base, or on a push to `main` against the commit before the push). Check only, no secrets, no deploy; E2E smoke is not in CI.

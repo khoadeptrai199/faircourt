@@ -93,7 +93,7 @@ Full-flow script steps: host creates a doubles game; player1–5 join → board 
 | AC-03 | TC-04, TC-09 | `PASS` | `HostAssessmentIT` (both services), incl. the exact 300-character note; full flow band 5 / `SELF_REPORTED` 400 |
 | AC-04 | TC-14 | `PASS` | playmatch `HostAssessmentIT` (public page + own attendance after an assessment) — a regression guard, since playmatch holds no level data; full flow `/me` and public page without level or note |
 | AC-05 | TC-10, TC-17 | `PASS` | `HostAssessmentIT` (LEFT and CLOSED → 409, no call to player-service); full flow LEFT 409 |
-| AC-06 | TC-15 (Vitest) `PASS`; TC-16 browser check | `NOT VERIFIED` | panel, Escape/focus and phone layout never run in a browser; owner check |
+| AC-06 | TC-15 (Vitest) `PASS`; TC-16 browser check | `PASS` | 2026-12-01, headless Chrome (DevTools protocol, Windows) against the WSL stack, scratch scripts not in the repo: "Set level" opens a modal dialog titled "Level for <name>" with focus inside; Escape closes it and focus returns to "Set level"; four levels + Observed / Confirmed shown; the panel fits at 320 px with a long name (screenshot checked) |
 
 ## Deviations from the design
 

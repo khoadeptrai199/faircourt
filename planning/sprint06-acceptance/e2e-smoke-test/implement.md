@@ -73,7 +73,7 @@ Only commands that were actually run, with their real result. Machine: Windows P
 |---|---|---|---|
 | AC-01 | TC-01…TC-12 | `PASS` | `HostGuestFlowE2E` 11/11 twice, then 12/12 after the review fix round (2026-11-30) |
 | AC-02 | TC-14 | `PASS` (with a limitation) | game, finished match and guest cookie survive `down`/`up -d` without `-v`; app routes and page APIs answer 200 (rendering not checked in a browser; the step-6 script is a scratch file, not committed). **Limitation:** account login sessions live in the gateway's memory, so the host (and any member) must log in again after a restart. §0 step 6 asks only that the session (= game) and finished match remain, pages load and the guest cookie stays valid — all met |
-| AC-03 | TC-15, TC-16 | `PASS` for 7 of 9 lines; 2 `NOT VERIFIED` (owner) | §17 table below |
+| AC-03 | TC-15, TC-16 | `PASS` for 8 of 9 lines; line 9 (two-minute demo) `NOT VERIFIED` (owner) | §17 table below |
 | AC-04 | TC-13 | `PASS` | `scripts/precommit.sh` log: `e2e-smoke` "Tests are skipped." |
 
 ### §17 scope acceptance checklist (2026-11-30)
@@ -87,7 +87,7 @@ Only commands that were actually run, with their real result. Machine: Windows P
 | 5 | Court and player cannot be assigned twice while unfinished; finish/cancel releases both | `PASS` | E2E stale confirm 409 with the board unchanged; `MatchConfirmIT` 409 cases (player in a planned match, busy court); `MatchLifecycleIT` release on finish and cancel |
 | 6 | Four players see match number and court number after confirm; public viewers do not | `PASS` | `MyAssignmentIT` (four see own, fifth none), My game full flow 2026-11-27; E2E guest `/me` + public allowlist |
 | 7 | Second round accounts for time spent waiting; host can always override a suggestion | `PASS` | `MatchSuggesterTest.amongEqualMatchesPlayedTheLongerWaitingPlayersAreSelected`, `MatchLifecycleIT` (finish resets wait time); override: confirm accepts any lineup of ready players (`MatchConfirmIT`; the E2E swap branch runs only when the suggestion leaves the guest out — whether it ran in the two runs was not recorded) |
-| 8 | Phone layout works at 320px+; loading, empty, permission, expired access and conflict states are readable | `NOT VERIFIED` | needs a browser; owner check and Responsive + accessibility polish |
+| 8 | Phone layout works at 320px+; loading, empty, permission, expired access and conflict states are readable | `PASS` | 2026-12-01, headless Chrome (DevTools protocol, Windows) against the WSL stack: all routes at 320–1280 px with no sideways scroll; loading, empty, 403, expired guest, 409 and outage states show readable text (evidence: Responsive + accessibility polish implement.md, AC-01 and AC-04) |
 | 9 | The badminton presentation can demo guest join → host assignment → player view in about two minutes | `NOT VERIFIED` | owner demo |
 
 ## Deviations from the design
