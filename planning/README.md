@@ -7,7 +7,7 @@ The one place to create features, track their status, and read each feature's de
 - System design: [architecture/system-design.md](architecture/system-design.md) · Decision log: [architecture/decisions.md](architecture/decisions.md)
 - Rules for agents: [.claude/rules/planning-workflow.md](../.claude/rules/planning-workflow.md), [.claude/rules/conventions.md](../.claude/rules/conventions.md)
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 ## Sprints
 
@@ -16,9 +16,9 @@ Last updated: 2026-11-30
 | [S00 Foundation](sprint00-foundation/SPRINT.md) | Docker stack, V1 schema, seed, pure matcher | §17 step 1 | DONE |
 | [S01 Services + public read](sprint01-public-read/SPRINT.md) | Split into gateway + services (one schema each), shared API foundation, game rename, public game page | All services healthy; anonymous sees only public data through the gateway | DONE |
 | [S02 Identity](sprint02-identity/SPRINT.md) | Account login, guest check-in, own attendance | §17 step 2 gate | DONE |
-| [S03 Host board](sprint03-host-board/SPRINT.md) | Host board, approve/rest/leave, create game | Host sees full board; other account 403 | ACTIVE |
-| [S04 Match loop](sprint04-match-loop/SPRINT.md) | Suggest, swap, confirm, start, finish, cancel | §17 step 3 gate | ACTIVE |
-| [S05 Player loop](sprint05-player-loop/SPRINT.md) | My game, polling, feedback, host assessment | §17 step 4 gate | ACTIVE |
+| [S03 Host board](sprint03-host-board/SPRINT.md) | Host board, approve/rest/leave, create game | Host sees full board; other account 403 | DONE |
+| [S04 Match loop](sprint04-match-loop/SPRINT.md) | Suggest, swap, confirm, start, finish, cancel | §17 step 3 gate | DONE |
+| [S05 Player loop](sprint05-player-loop/SPRINT.md) | My game, polling, feedback, host assessment | §17 step 4 gate | DONE |
 | [S06 Acceptance](sprint06-acceptance/SPRINT.md) | E2E smoke, responsive/a11y polish, CI | §0 demo + §17 checklist | ACTIVE |
 
 ## Features
@@ -41,12 +41,12 @@ Last updated: 2026-11-30
 | F09 | Match suggestions (read-only) | S04 | DONE | F07 | — (merged PR #8) | [README](sprint04-match-loop/match-suggestions/README.md) · [design](sprint04-match-loop/match-suggestions/design.md) · [implement](sprint04-match-loop/match-suggestions/implement.md) |
 | F10 | Match confirm + tap-to-swap review | S04 | DONE | F09 | — (merged PR #8) | [README](sprint04-match-loop/match-confirm/README.md) · [design](sprint04-match-loop/match-confirm/design.md) · [implement](sprint04-match-loop/match-confirm/implement.md) · [review](sprint04-match-loop/match-confirm/review.md) |
 | F11 | Match start / finish / cancel | S04 | DONE | F10 | — | [README](sprint04-match-loop/match-lifecycle/README.md) · [design](sprint04-match-loop/match-lifecycle/design.md) · [implement](sprint04-match-loop/match-lifecycle/implement.md) · [review](sprint04-match-loop/match-lifecycle/review.md) |
-| F12 | My game: own assignment + polling | S05 | IN_REVIEW | F05, F11 | Owner: confirm DONE (merged, browser check PASS) | [README](sprint05-player-loop/my-match-assignment/README.md) · [design](sprint05-player-loop/my-match-assignment/design.md) · [implement](sprint05-player-loop/my-match-assignment/implement.md) · [review](sprint05-player-loop/my-match-assignment/review.md) |
-| F13 | Match-fit feedback | S05 | IN_REVIEW | F12 | Owner: confirm DONE (merged, browser check PASS) | [README](sprint05-player-loop/match-feedback/README.md) · [design](sprint05-player-loop/match-feedback/design.md) · [implement](sprint05-player-loop/match-feedback/implement.md) · [review](sprint05-player-loop/match-feedback/review.md) |
-| F14 | Host skill assessment | S05 | IN_REVIEW | F06 | Owner: confirm DONE (merged, browser check PASS) | [README](sprint05-player-loop/host-assessment/README.md) · [design](sprint05-player-loop/host-assessment/design.md) · [implement](sprint05-player-loop/host-assessment/implement.md) · [review](sprint05-player-loop/host-assessment/review.md) |
-| F15 | End-to-end smoke test + acceptance check | S06 | IN_REVIEW | F13 | Owner: two-minute demo (§17 line 9) | [README](sprint06-acceptance/e2e-smoke-test/README.md) · [design](sprint06-acceptance/e2e-smoke-test/design.md) · [implement](sprint06-acceptance/e2e-smoke-test/implement.md) · [review](sprint06-acceptance/e2e-smoke-test/review.md) |
-| F16 | Responsive + accessibility polish | S06 | IN_REVIEW | F12 | Owner: confirm DONE (merged, browser checks PASS; keyboard walk partial) | [README](sprint06-acceptance/responsive-a11y-polish/README.md) · [design](sprint06-acceptance/responsive-a11y-polish/design.md) · [implement](sprint06-acceptance/responsive-a11y-polish/implement.md) · [review](sprint06-acceptance/responsive-a11y-polish/review.md) |
-| F17 | CI pipeline | S06 | IN_REVIEW | F01 | Owner: PR for follow-up commits, confirm DONE | [README](sprint06-acceptance/ci-pipeline/README.md) · [design](sprint06-acceptance/ci-pipeline/design.md) · [implement](sprint06-acceptance/ci-pipeline/implement.md) |
+| F12 | My game: own assignment + polling | S05 | DONE | F05, F11 | — | [README](sprint05-player-loop/my-match-assignment/README.md) · [design](sprint05-player-loop/my-match-assignment/design.md) · [implement](sprint05-player-loop/my-match-assignment/implement.md) · [review](sprint05-player-loop/my-match-assignment/review.md) |
+| F13 | Match-fit feedback | S05 | DONE | F12 | — | [README](sprint05-player-loop/match-feedback/README.md) · [design](sprint05-player-loop/match-feedback/design.md) · [implement](sprint05-player-loop/match-feedback/implement.md) · [review](sprint05-player-loop/match-feedback/review.md) |
+| F14 | Host skill assessment | S05 | DONE | F06 | — | [README](sprint05-player-loop/host-assessment/README.md) · [design](sprint05-player-loop/host-assessment/design.md) · [implement](sprint05-player-loop/host-assessment/implement.md) · [review](sprint05-player-loop/host-assessment/review.md) |
+| F15 | End-to-end smoke test + acceptance check | S06 | DONE | F13 | — | [README](sprint06-acceptance/e2e-smoke-test/README.md) · [design](sprint06-acceptance/e2e-smoke-test/design.md) · [implement](sprint06-acceptance/e2e-smoke-test/implement.md) · [review](sprint06-acceptance/e2e-smoke-test/review.md) |
+| F16 | Responsive + accessibility polish | S06 | DONE | F12 | — | [README](sprint06-acceptance/responsive-a11y-polish/README.md) · [design](sprint06-acceptance/responsive-a11y-polish/design.md) · [implement](sprint06-acceptance/responsive-a11y-polish/implement.md) · [review](sprint06-acceptance/responsive-a11y-polish/review.md) |
+| F17 | CI pipeline | S06 | DONE | F01 | — | [README](sprint06-acceptance/ci-pipeline/README.md) · [design](sprint06-acceptance/ci-pipeline/design.md) · [implement](sprint06-acceptance/ci-pipeline/implement.md) |
 
 Open decisions (OD-xx) are listed with options and a recommendation in [ROADMAP.md §5](ROADMAP.md#5-open-decisions).
 
