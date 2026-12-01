@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Sprint | S06 Acceptance (can be pulled earlier; depends only on F01) |
-| Status | `IN_REVIEW` |
+| Status | `DONE` |
 | Blueprint | §7 ("GitHub Actions for build/tests when repository exists"), §17 ("CI runs backend tests and frontend build") |
 | Depends on | F01 |
-| Waiting for | Owner: pull request for the follow-up commits on `feature/ci-pipeline` (after PR #15), then confirm `DONE` |
+| Waiting for | — |
 | Suggested branch | `feature/ci-pipeline` |
 | Last updated | 2026-12-01 |
 
@@ -37,3 +37,4 @@ Every push and pull request runs the same checks as the local pre-commit pipelin
 - 2026-12-01 — Owner reported the first CI run of `feature/ci-pipeline` green. T03: throw-away branch `ci-check-format` (`03eac36`, one mis-formatted line) pushed; its result is read by the owner. T04: fresh-session reviews started.
 - 2026-12-01 — Owner decisions on review findings: (1) migration guard on a push to `main` compares with the commit before the push (fallback `main`); (2) triggers = push on `main` + every pull request (feature branches run CI once a PR is open); (3) `ci-check-format` may be deleted on GitHub and locally after the owner has checked its run.
 - 2026-12-01 — Read the runs through the public GitHub API (`curl --ssl-no-revoke`: the Windows revocation check was what failed before). `ci-check-format` run failed only in the backend job at the `mvn clean verify` step, frontend and guards green; locally `spotless:check` on that commit fails on `RatingServiceApplication.java`. Branch `ci-check-format` deleted on GitHub and locally (owner OK). Owner merged PR #15 (up to `508039f`); the follow-up commits (review fixes, triggers, guard) need one more PR. Status `IN_REVIEW`.
+- 2026-12-01 — Gate 3: owner merged the pull request and confirmed `DONE` ("đã merge PR, xác nhận DONE cả 6 feature"). Status `DONE`.

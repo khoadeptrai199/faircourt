@@ -12,9 +12,9 @@
 
 | ID | Feature | Status |
 |---|---|---|
-| F15 | [End-to-end smoke test + acceptance check](e2e-smoke-test/README.md) | `IN_REVIEW` |
-| F16 | [Responsive + accessibility polish](responsive-a11y-polish/README.md) | `IN_REVIEW` |
-| F17 | [CI pipeline](ci-pipeline/README.md) | `IN_REVIEW` |
+| F15 | [End-to-end smoke test + acceptance check](e2e-smoke-test/README.md) | `DONE` |
+| F16 | [Responsive + accessibility polish](responsive-a11y-polish/README.md) | `DONE` |
+| F17 | [CI pipeline](ci-pipeline/README.md) | `DONE` |
 
 ## Demo at sprint end
 
@@ -26,6 +26,7 @@ Run `/acceptance-check all` and walk the §0 six steps in two browsers (host + p
 |---|---|---|
 | §0 steps 1–5 | PASS (HTTP-level, not a browser run; steps 2–5 on a fresh game per run — design D-1, D-2) | `HostGuestFlowE2E` 11/11 twice (End-to-end smoke test, 2026-11-30) |
 | §0 step 6 (restart without -v) | PASS (host must log in again; pages checked by HTTP, not rendered) | End-to-end smoke test implement.md, 2026-11-30 |
-| §17 checklist | 7 PASS, 2 NOT VERIFIED (320 px layout, two-minute demo: owner) | End-to-end smoke test implement.md |
+| §17 checklist | 8 PASS, 1 NOT VERIFIED (line 9, two-minute demo: owner) | End-to-end smoke test implement.md (line 8 PASS by browser check 2026-12-01) |
+| CI runs backend tests and frontend build (§17) | PASS | CI pipeline implement.md: runs 46393905253 (green) and 46565098913 (failing-format check), 2026-12-01 |
 
 ## Notes and retro

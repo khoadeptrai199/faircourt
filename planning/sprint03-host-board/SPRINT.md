@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | `ACTIVE` |
+| Status | `DONE` |
 | Goal | The session's host sees the full board (Pending, Ready, Assigned, Playing, Resting, Left; courts), approves guests, moves players between Ready/Resting/Left, and can create a new session |
 | Gate | §17 checklist line 2: "Host can create a session, approve a guest and see the full board; another account gets 403 on host routes" (completes §17 step 2 "host guest approval") |
 | Blueprint | §3, §6, §11, §13, §15, §16 |
-| Started / finished | 2026-11-25 / — |
+| Started / finished | 2026-11-25 / 2026-12-01 (gate table filled) |
 
 ## Features
 
@@ -31,5 +31,7 @@ F06 introduces `AccessPolicy` and the host read model with no writes. F07 adds t
 
 | Gate item | Result | Evidence |
 |---|---|---|
+| §17 checklist line 2: host creates a game, approves a guest, sees the full board; another account gets 403 | PASS | End-to-end smoke test implement.md, §17 checklist (2026-11-30), line 2: `HostGuestFlowE2E` steps 2–3 and 5 |
+| Demo step 2 "sets one player Resting and back" | not applicable | Attendance management design: no Rest button (owner decision 2026-11-26) |
 
 ## Notes and retro

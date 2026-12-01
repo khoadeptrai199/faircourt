@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Sprint | S06 Acceptance |
-| Status | `IN_REVIEW` |
+| Status | `DONE` |
 | Blueprint | §0 "Required end-to-end demonstration" steps 1–6, automated checks paragraph; §17 scope checklist |
 | Depends on | F13 (all functional features) |
-| Waiting for | Owner: two-minute demo (§17 line 9), then confirm `DONE` (PR #13 merged 2026-12-01; line 8 PASS 2026-12-01) |
+| Waiting for | — |
 | Suggested branch | `feature/e2e-smoke-test` |
 | Last updated | 2026-12-01 |
 
@@ -37,3 +37,4 @@ One automated HTTP-level test walks §0 steps 1–5 with separate cookie jars (a
 - 2026-11-30 — Build loop finished: smoke module, 12/12 against the running stack, step-6 restart PASS (host logs in again), §17 7 PASS + 2 owner checks; reviews 88/100 (no gate failed), scope and privacy no open high; one fix round; `scripts/precommit.sh` PIPELINE OK. Committed and pushed on the owner's request. Status `IN_REVIEW`.
 - 2026-11-30 — Owner accepted that accounts log in again after a restart (gateway sessions in memory; §0 step 6 read as game + finished match + guest cookie surviving) — "duyệt hết như đề xuất".
 - 2026-12-01 — Owner merged the pull requests #10–#15 into `main`. Browser checks run by Claude on the owner's request ("làm cho tôi luôn"): headless Chrome over the DevTools protocol on Windows against the WSL stack (scratch scripts, not in the repo); results in implement.md "Acceptance evidence". Status stays `IN_REVIEW` until the owner confirms `DONE`.
+- 2026-12-01 — Gate 3: owner merged the pull request and confirmed `DONE` ("đã merge PR, xác nhận DONE cả 6 feature"). Status `DONE`.
