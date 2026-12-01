@@ -88,7 +88,7 @@ Only commands that were actually run, with their real result. Machine: Windows P
 | 6 | Four players see match number and court number after confirm; public viewers do not | `PASS` | `MyAssignmentIT` (four see own, fifth none), My game full flow 2026-11-27; E2E guest `/me` + public allowlist |
 | 7 | Second round accounts for time spent waiting; host can always override a suggestion | `PASS` | `MatchSuggesterTest.amongEqualMatchesPlayedTheLongerWaitingPlayersAreSelected`, `MatchLifecycleIT` (finish resets wait time); override: confirm accepts any lineup of ready players (`MatchConfirmIT`; the E2E swap branch runs only when the suggestion leaves the guest out — whether it ran in the two runs was not recorded) |
 | 8 | Phone layout works at 320px+; loading, empty, permission, expired access and conflict states are readable | `PASS` | 2026-12-01, headless Chrome (DevTools protocol, Windows) against the WSL stack: all routes at 320–1280 px with no sideways scroll; loading, empty, 403, expired guest, 409 and outage states show readable text (evidence: Responsive + accessibility polish implement.md, AC-01 and AC-04) |
-| 9 | The badminton presentation can demo guest join → host assignment → player view in about two minutes | `NOT VERIFIED` | owner demo |
+| 9 | The badminton presentation can demo guest join → host assignment → player view in about two minutes | `NOT VERIFIED` (owner accepted, 2026-12-01) | demo skipped by the owner; not run |
 
 ## Deviations from the design
 
