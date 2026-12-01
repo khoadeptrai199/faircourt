@@ -13,7 +13,7 @@
 | ID | Feature | Status |
 |---|---|---|
 | F12 | [My game: own assignment + polling](my-match-assignment/README.md) | `IN_REVIEW` |
-| F13 | [Match-fit feedback](match-feedback/README.md) | `BACKLOG` |
+| F13 | [Match-fit feedback](match-feedback/README.md) | `IN_REVIEW` |
 | F14 | [Host skill assessment](host-assessment/README.md) | `BACKLOG` |
 
 ## Demo at sprint end

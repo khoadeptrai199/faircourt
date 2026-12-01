@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Sprint | S05 Player loop |
-| Status | `BACKLOG` |
+| Status | `IN_REVIEW` |
 | Blueprint | §4 ("Too easy / About right / Too hard", feedback on the match, not on a person), §12 (`match_feedback`), §13 (`POST /sessions/{sessionId}/me/feedback`), §16 (not a public statistic) |
 | Depends on | F12 |
-| Waiting for | OD-16 |
+| Waiting for | Gate 3: owner browser check TC-22 |
 | Suggested branch | `feature/match-feedback` |
-| Last updated | 2026-11-17 |
+| Last updated | 2026-11-30 |
 
 ## Goal
 
@@ -24,13 +24,24 @@ After a finished match, a participant answers one tap: Too easy / About right / 
 | ID | Observable criterion | Verification |
 |---|---|---|
 | AC-01 | Participant of a finished match → 201 | IT |
-| AC-02 | Non-participant → 403/404 (decide in design); anonymous → 401 | `AccessMatrixIT` |
+| AC-02 | Non-participant → 404 (design D-4); anonymous → 401 | `AccessMatrixIT` |
 | AC-03 | Match not finished → 409; second answer → 409 `STATE_CONFLICT` | IT |
 | AC-04 | Invalid `fit` → 400 | IT |
 | AC-05 | Prompt appears once after finish and disappears after answering | visual |
+| AC-06 | `/me` shows `feedbackDue` (own last finished, unanswered match) and `null` after the answer, after a cancelled match, while in a new match, or when rating-service is down | IT |
+| AC-07 | rating-service starts, rebuilds, logs and answers health on its own; touches only schema `rating` | IT + commands |
 
 ## Open decisions
 
 | ID | Question | Status |
 |---|---|---|
-| OD-16 | Identify the match by `matchId` or `matchNo` | Open — moved here: My game does not add `matchId` to `/me` (owner 2026-11-27) |
+| OD-16 | Identify the match by `matchId` or `matchNo` | Decided 2026-11-30: `matchId`, learned from `/me` `feedbackDue` (design D-1) |
+
+## Decision log
+
+- 2026-11-30 — Design drafted ([design.md](design.md)) on branch `feature/match-feedback` (stacked on My game); AC-06 (`feedbackDue` in `/me`) and AC-07 (rating-service runs on its own) proposed; waiting for Gate 1.
+- 2026-11-30 — Gate 1 (spec) approved by the owner ("duyệt hết như đề xuất"): whole design as recommended (D-1 `feedbackDue` with own `matchId` in `/me`; D-2 no "Not now"; D-3 `/me` works with `feedbackDue: null` when rating is down; D-4 non-participant 404; D-5 `fit VARCHAR(11)`; D-6 new `rating-service` in Compose; D-7 copy table). Status `APPROVED`.
+- 2026-11-30 — Plan and test cases written ([implement.md](implement.md): T01–T07, TC-01…TC-24); waiting for Gate 2.
+- 2026-11-30 — Gate 2 (plan) approved by the owner ("duyệt hết như đề xuất"): tasks T01–T07 and test cases TC-01…TC-24 as written, including agent-derived TC-07; build, full-flow test, review, then commit and push as for My game. Status `IN_PROGRESS`.
+- 2026-11-30 — Build loop finished: rating-service + playmatch + gateway + frontend built; two review rounds (77 → 89/100; remaining lows fixed after round 2), scope and privacy reviews no open high; `scripts/precommit.sh` PIPELINE OK (app containers stopped, see review finding 1); full-flow script E2E OK 24/24. AC-01…AC-04, AC-06, AC-07 PASS; AC-05 NOT VERIFIED (owner browser check TC-22). Committed and pushed on the owner's request. Status `IN_REVIEW`.
+- 2026-11-30 — Owner approved the review decisions ("duyệt hết như đề xuất"): test-run Hikari pool 3 in `compose.yaml` `backend-test` (option b); `privacy-auth.md` `/me` row allows own `feedbackDue`. Pipeline PASS with the whole stack running.

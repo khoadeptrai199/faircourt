@@ -52,6 +52,9 @@ public record GatewayRouteTable(List<GatewayRoute> routes) {
                 // Join needs a signed-in account (CSRF token required); /me is for an account or a guest cookie.
                 GatewayRoute.local("member-join", HttpMethod.POST, "/api/v1/games/*/join", RouteAccess.ACCOUNT),
                 GatewayRoute.local("my-attendance", HttpMethod.GET, "/api/v1/games/*/me", RouteAccess.PLAYER),
+                // Match-fit feedback (blueprint section 13; Match-fit feedback design 3.1): a participant answers once
+                // per finished match; answered by the gateway (guest cookie), CSRF token required.
+                GatewayRoute.local("my-feedback", HttpMethod.POST, "/api/v1/games/*/me/feedback", RouteAccess.PLAYER),
                 // Public game page (blueprint sections 3, 13; OD-22): anyone, read-only.
                 new GatewayRoute(
                         "public-game",

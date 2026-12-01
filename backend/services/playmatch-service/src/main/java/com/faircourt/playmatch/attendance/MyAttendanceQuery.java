@@ -19,14 +19,25 @@ import org.springframework.stereotype.Component;
 public class MyAttendanceQuery {
 
     /** The caller's state and optional own assignment. */
-    public record MyAttendanceRow(AttendanceState state, MyAssignment assignment) {}
+    public record MyAttendanceRow(
+            UUID attendanceId, AttendanceState state, MyAssignment assignment, LastFinishedMatch lastFinishedMatch) {}
 
     private static final String SELECT = """
-            SELECT a.state, m.match_no, m.court_no, m.state AS match_state
+            SELECT a.id AS attendance_id, a.state, m.match_no, m.court_no, m.state AS match_state,
+                   lf.match_id AS last_match_id, lf.match_no AS last_match_no, lf.court_no AS last_court_no,
+                   lf.state AS last_match_state
             FROM attendance a
             LEFT JOIN match_player mp
                    ON mp.attendance_id = a.id AND mp.game_id = a.game_id AND mp.released_at IS NULL
             LEFT JOIN play_match m ON m.id = mp.match_id AND m.game_id = a.game_id
+            LEFT JOIN LATERAL (
+                SELECT lm.id AS match_id, lm.match_no, lm.court_no, lm.state
+                FROM match_player lmp
+                JOIN play_match lm ON lm.id = lmp.match_id AND lm.game_id = a.game_id
+                WHERE lmp.attendance_id = a.id AND lmp.game_id = a.game_id AND lmp.released_at IS NOT NULL
+                ORDER BY lmp.released_at DESC, lm.match_no DESC
+                LIMIT 1
+            ) lf ON TRUE
             """;
 
     private final JdbcClient jdbc;
@@ -59,6 +70,19 @@ public class MyAttendanceQuery {
         MyAssignment assignment = matchState == null
                 ? null
                 : new MyAssignment(rs.getInt("match_no"), rs.getInt("court_no"), MatchState.valueOf(matchState));
-        return new MyAttendanceRow(state, assignment);
+        // Offered only when the caller has no unreleased match and the latest released one ended FINISHED.
+        LastFinishedMatch last = assignment == null && lastState(rs) == MatchState.FINISHED
+                ? new LastFinishedMatch(
+                        rs.getObject("last_match_id", UUID.class),
+                        rs.getInt("last_match_no"),
+                        rs.getInt("last_court_no"))
+                : null;
+        return new MyAttendanceRow(rs.getObject("attendance_id", UUID.class), state, assignment, last);
+    }
+
+    /** State of the latest released match, or {@code null} when the caller has none. */
+    private static MatchState lastState(ResultSet rs) throws SQLException {
+        String value = rs.getString("last_match_state");
+        return value == null ? null : MatchState.valueOf(value);
     }
 }

@@ -102,6 +102,14 @@ export const copy = {
     expired: 'Check in again and tell the host to remove your old entry.',
     checkInAgain: 'Check in again',
     backToGame: 'Back to the game',
+    // Match-fit feedback (owner approved the copy table 2026-11-30).
+    feedbackTitle: 'How was the match?',
+    feedbackMatch: (n: number, c: number) => `Match ${n} · Court ${c}`,
+    fitTooEasy: 'Too easy',
+    fitAboutRight: 'About right',
+    fitTooHard: 'Too hard',
+    feedbackPrivate: 'Only you see this answer.',
+    feedbackThanks: 'Thanks, noted.',
   },
   // Host board (owner approved the copy table 2026-11-25, design section 7).
   hostBoard: {

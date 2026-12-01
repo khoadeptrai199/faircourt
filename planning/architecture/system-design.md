@@ -23,7 +23,7 @@ Not verified yet: which Spring Cloud release supports Spring Boot 4.1.2, and how
 | `auth-service` | `auth` → `app_user`, `guest_access` | Check email + password, issue and resolve guest credentials | S01 shell, S02 logic |
 | `player-service` | `player` → `player_profile`, `skill_assessment` | Player profiles (member and guest), self-reported and host-assessed bands | S01 shell, S02/S05 logic |
 | `playmatch-service` | `playmatch` → `play_session`, `attendance`, `play_match`, `match_player` | Play sessions (incl. singles/doubles, price per person, minimum sets), attendance, host board, suggestions (uses the `matching` library), confirm/start/finish/cancel | S01 |
-| `rating-service` | `rating` → `match_feedback` | Match-fit feedback; later Elo, rankings, peer voting | S05 |
+| `rating-service` | `rating` → `match_feedback` | Match-fit feedback (built 2026-11-30); later Elo, rankings, peer voting | S05 |
 
 Later, not designed yet: `notification-service`, `venue-service`, `discovery` (list + map), `chat-service`, `storage-service` (L-13…L-19).
 
@@ -38,7 +38,7 @@ flowchart LR
     G --> A["auth-service"]
     G --> PL["player-service"]
     G --> PM["playmatch-service"]
-    G --> R["rating-service (S05)"]
+    G --> R["rating-service"]
     PM -.->|"internal REST"| PL
     PM -.->|"internal REST"| A
     R -.->|"internal REST"| PM

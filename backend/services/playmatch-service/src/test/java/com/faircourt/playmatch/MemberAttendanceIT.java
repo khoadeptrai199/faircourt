@@ -477,13 +477,24 @@ class MemberAttendanceIT {
         HttpResponse<String> asGuest = mine(gameId.toString(), "?attendanceId=" + guestAttendance);
 
         assertThat(asMember.statusCode()).as(asMember.body()).isEqualTo(200);
-        assertThat(asMember.body()).isEqualTo("{\"attendanceState\":\"READY\",\"assignment\":null}");
-        JsonAllowlist.assertOnlyFields(asMember.body(), "attendanceState", "assignment");
+        UUID memberAttendance = jdbc.sql("SELECT id FROM attendance WHERE game_id = :g AND id <> :other")
+                .param("g", gameId)
+                .param("other", guestAttendance)
+                .query(UUID.class)
+                .single();
+        assertThat(asMember.body())
+                .isEqualTo("{\"attendanceState\":\"READY\",\"assignment\":null,\"attendanceId\":\"" + memberAttendance
+                        + "\",\"lastFinishedMatch\":null}");
+        JsonAllowlist.assertOnlyFields(
+                asMember.body(), "attendanceState", "assignment", "attendanceId", "lastFinishedMatch");
         assertThat(asMember.headers().firstValue("Cache-Control"))
                 .hasValueSatisfying(v -> assertThat(v).contains("no-store"));
         assertThat(asGuest.statusCode()).isEqualTo(200);
-        assertThat(asGuest.body()).isEqualTo("{\"attendanceState\":\"PENDING\",\"assignment\":null}");
-        JsonAllowlist.assertOnlyFields(asGuest.body(), "attendanceState", "assignment");
+        assertThat(asGuest.body())
+                .isEqualTo("{\"attendanceState\":\"PENDING\",\"assignment\":null,\"attendanceId\":\"" + guestAttendance
+                        + "\",\"lastFinishedMatch\":null}");
+        JsonAllowlist.assertOnlyFields(
+                asGuest.body(), "attendanceState", "assignment", "attendanceId", "lastFinishedMatch");
     }
 
     @Test

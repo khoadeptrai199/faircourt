@@ -102,6 +102,23 @@ class PlaymatchServiceAccessIT {
     }
 
     @Test
+    void participantRouteIsInternalAndOpenForGetOnly() throws Exception {
+        String path =
+                "/internal/v1/games/22222222-2222-2222-2222-222222222222/matches/33333333-3333-3333-3333-333333333333/participant";
+        // Opened by Match-fit feedback. Without a parameter the route's own 400, never 401 from the security chain.
+        assertThat(send("GET", path).statusCode()).isEqualTo(400);
+        assertThat(send("POST", path).statusCode()).isEqualTo(401);
+        assertThat(send("PUT", path).statusCode()).isEqualTo(401);
+        assertThat(send("DELETE", path).statusCode()).isEqualTo(401);
+        assertThat(send("GET", path + "/extra").statusCode()).isEqualTo(401);
+        assertThat(send(
+                                "GET",
+                                "/api/v1/games/22222222-2222-2222-2222-222222222222/matches/33333333-3333-3333-3333-333333333333/participant")
+                        .statusCode())
+                .isEqualTo(401);
+    }
+
+    @Test
     void hostRoutesAreOpenForGetOnlyAndTheServiceAnswersWithoutTokenAs401() throws Exception {
         String board = "/api/v1/host/games/22222222-2222-2222-2222-222222222222/board";
         String list = "/api/v1/host/games";

@@ -71,11 +71,26 @@ export type MyAssignment = {
   matchState: MyMatchState
 }
 
+// Match-fit feedback (blueprint section 4): one answer per player and finished match.
+export type FeedbackFit = 'TOO_EASY' | 'ABOUT_RIGHT' | 'TOO_HARD'
+
+export type FeedbackDue = {
+  matchId: string
+  matchNo: number
+  courtNo: number
+}
+
+export type Feedback = {
+  fit: FeedbackFit
+}
+
 // GET /api/v1/games/{gameId}/me: the caller's own entry only. `assignment` is null while no match is waiting.
+// `feedbackDue` is the caller's own last finished match that still waits for an answer; null = none.
 // POST /api/v1/games/{gameId}/join answers with `attendanceState` only.
 export type MyAttendance = {
   attendanceState: AttendanceState
   assignment: MyAssignment | null
+  feedbackDue: FeedbackDue | null
 }
 
 export type MemberJoin = {

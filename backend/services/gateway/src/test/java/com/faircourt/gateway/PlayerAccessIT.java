@@ -213,8 +213,9 @@ class PlayerAccessIT extends GuestTestBase {
         HttpResponse<String> response = me(GAME);
 
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
-        assertThat(response.body()).isEqualTo("{\"attendanceState\":\"READY\",\"assignment\":null}");
-        JsonAllowlist.assertOnlyFields(response.body(), "attendanceState", "assignment");
+        assertThat(response.body())
+                .isEqualTo("{\"attendanceState\":\"READY\",\"assignment\":null,\"feedbackDue\":null}");
+        JsonAllowlist.assertOnlyFields(response.body(), "attendanceState", "assignment", "feedbackDue");
         assertThat(response.headers().firstValue("Cache-Control"))
                 .hasValueSatisfying(v -> assertThat(v).contains("no-store"));
         StubService.Received call = callsTo("/my-attendance").getFirst();
@@ -232,11 +233,13 @@ class PlayerAccessIT extends GuestTestBase {
         HttpResponse<String> response = me(GAME);
 
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
-        assertThat(response.body()).isEqualTo("{\"attendanceState\":\"READY\",\"assignment\":" + assignment + "}");
+        assertThat(response.body())
+                .isEqualTo("{\"attendanceState\":\"READY\",\"assignment\":" + assignment + ",\"feedbackDue\":null}");
         JsonAllowlist.assertOnlyFields(
                 response.body(),
                 "attendanceState",
                 "assignment",
+                "feedbackDue",
                 "assignment.matchNo",
                 "assignment.courtNo",
                 "assignment.matchState");
@@ -261,7 +264,7 @@ class PlayerAccessIT extends GuestTestBase {
         assertThat(extra.statusCode()).as(extra.body()).isEqualTo(200);
         assertThat(extra.body())
                 .isEqualTo("{\"attendanceState\":\"READY\",\"assignment\":"
-                        + "{\"matchNo\":3,\"courtNo\":2,\"matchState\":\"ACTIVE\"}}")
+                        + "{\"matchNo\":3,\"courtNo\":2,\"matchState\":\"ACTIVE\"},\"feedbackDue\":null}")
                 .doesNotContain("team");
         for (HttpResponse<String> bad : List.of(finished, zero, unreadable)) {
             assertThat(bad.statusCode()).as(bad.body()).isEqualTo(503);
@@ -307,8 +310,9 @@ class PlayerAccessIT extends GuestTestBase {
         HttpResponse<String> response = me(StubService.GUEST_GAME_ID);
 
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
-        assertThat(response.body()).isEqualTo("{\"attendanceState\":\"PENDING\",\"assignment\":null}");
-        JsonAllowlist.assertOnlyFields(response.body(), "attendanceState", "assignment");
+        assertThat(response.body())
+                .isEqualTo("{\"attendanceState\":\"PENDING\",\"assignment\":null,\"feedbackDue\":null}");
+        JsonAllowlist.assertOnlyFields(response.body(), "attendanceState", "assignment", "feedbackDue");
         StubService.Received call = callsTo("/my-attendance").getFirst();
         assertThat(call.headers().getFirst("Cookie")).isNull();
     }

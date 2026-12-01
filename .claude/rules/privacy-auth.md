@@ -38,7 +38,7 @@ These rules apply to every layer. "Keep player data private and host mutations h
 | Endpoint | May contain | Must NOT contain |
 |---|---|---|
 | `GET /public/games/{publicCode}` | title, venue, times, court count, status | names, bands, attendance/match IDs, roster, guest tokens |
-| `GET /games/{id}/me` | own `attendanceState`, optional own `matchNo`, `courtNo`, `matchState` | opponents, partners, bands, other players, full board |
+| `GET /games/{id}/me` | own `attendanceState`, optional own `matchNo`, `courtNo`, `matchState`; own `feedbackDue {matchId, matchNo, courtNo}` = own last finished, unanswered match (Match-fit feedback, owner 2026-11-30) | opponents, partners, bands, other players, full board |
 | `GET /host/games/{id}/board` | names, private bands, all attendance, matches, courts | — (host only; never returned to a player) |
 
 The player page calls its own `/me` endpoint. It must **not** load the host board and hide fields in CSS (§16).

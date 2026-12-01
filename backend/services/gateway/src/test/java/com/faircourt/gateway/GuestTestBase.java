@@ -19,6 +19,7 @@ abstract class GuestTestBase extends LoginTestBase {
     @DynamicPropertySource
     static void playmatchIsTheStub(DynamicPropertyRegistry registry) {
         registry.add("faircourt.services.playmatch-url", STUB::url);
+        registry.add("faircourt.services.rating-url", STUB::url);
     }
 
     static String guestJson(String name) {

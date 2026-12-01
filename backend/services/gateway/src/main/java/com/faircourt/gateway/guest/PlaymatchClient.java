@@ -3,6 +3,7 @@ package com.faircourt.gateway.guest;
 import com.faircourt.common.web.ApiException;
 import com.faircourt.common.web.ErrorCode;
 import com.faircourt.common.web.RequestIdFilter;
+import com.faircourt.gateway.player.FeedbackDue;
 import com.faircourt.gateway.player.MyAssignment;
 import java.time.Instant;
 import java.util.UUID;
@@ -44,8 +45,15 @@ public class PlaymatchClient {
 
     private record MemberRequest(UUID userId, String displayName) {}
 
-    /** What playmatch-service answers to the own-attendance read: the state and the optional own assignment. */
-    public record MyAttendance(AttendanceState attendanceState, MyAssignment assignment) {}
+    /**
+     * What playmatch-service answers to the own-attendance read: the state, the optional own assignment, the caller's
+     * own attendance id (for the gateway only, never sent to the browser) and the own last finished match, if any.
+     */
+    public record MyAttendance(
+            AttendanceState attendanceState,
+            MyAssignment assignment,
+            UUID attendanceId,
+            FeedbackDue lastFinishedMatch) {}
 
     /**
      * Member join: {@code POST /internal/v1/games/{gameId}/member-attendances}. The account id is the one the gateway

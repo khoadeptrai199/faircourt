@@ -217,6 +217,35 @@ class GatewayAccessMatrixIT extends GuestTestBase {
         assertThat(STUB.received()).isEmpty();
     }
 
+    /** Match-fit feedback, TC-21: anonymous 401, no CSRF 403, an account and a guest reach the controller. */
+    @Test
+    void feedbackNeedsACredentialAndACsrfTokenAndReachesTheControllerForAnAccountAndAGuest() throws Exception {
+        String path = "/api/v1/games/" + StubService.OPEN_GAME_ID + "/me/feedback";
+        String body = "{\"matchId\":\"" + UUID.randomUUID() + "\",\"fit\":\"ABOUT_RIGHT\"}";
+        java.util.function.Supplier<List<StubService.Received>> calls = () -> STUB.received().stream()
+                .filter(r -> r.path().endsWith("/feedback"))
+                .toList();
+
+        assertUnauthenticated(postJson(path, body, bootstrap()));
+        assertThat(postJson(path, body, Map.of()).statusCode()).isEqualTo(403);
+        for (String method : new String[] {"GET", "PUT", "PATCH", "DELETE"}) {
+            assertThat(send(method, path, bootstrap()).statusCode()).as(method).isEqualTo(401);
+        }
+        assertThat(calls.get()).isEmpty();
+
+        signIn();
+        assertThat(postJson(path, body, bootstrap()).statusCode()).isEqualTo(201);
+        assertThat(calls.get()).hasSize(1);
+
+        browser = java.net.http.HttpClient.newBuilder()
+                .cookieHandler(new java.net.CookieManager())
+                .build();
+        HttpResponse<String> checkIn = checkIn(OPEN_CODE, guestJson("Mai"));
+        STUB.knownGuestToken(tokenOf(guestCookieOf(checkIn)), UUID.randomUUID().toString());
+        assertThat(postJson(path, body, bootstrap()).statusCode()).isEqualTo(201);
+        assertThat(calls.get()).hasSize(2);
+    }
+
     @Test
     void hostRoutesAreReachableOnlyBySignedInAccountsAndNothingIsForwardedToAnonymous() throws Exception {
         String board = "/api/v1/host/games/" + StubService.OPEN_GAME_ID + "/board";
