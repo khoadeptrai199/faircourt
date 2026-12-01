@@ -112,7 +112,7 @@ Full-flow script steps (gateway `http://localhost:9090`, seeded demo accounts): 
 | AC-02 | TC-04, TC-09, TC-12, TC-18, TC-19, TC-21, TC-24 | `PASS` | precommit; full flow "fifth player 404", "anonymous with CSRF token 401" |
 | AC-03 | TC-05…TC-07, TC-24 | `PASS` | precommit (`FeedbackIT` 409 cases with row counts, parallel case); full flow "second answer 409 STATE_CONFLICT" |
 | AC-04 | TC-08, TC-18 | `PASS` | precommit; full flow "bad fit 400" |
-| AC-05 | TC-23 (Vitest) `PASS`; TC-22 browser check | `NOT VERIFIED` | the card was never rendered in a browser; owner check |
+| AC-05 | TC-23 (Vitest) `PASS`; TC-22 browser check | `PASS` | 2026-12-01, headless Chrome (DevTools protocol, Windows) against the WSL stack, scratch scripts not in the repo: the feedback card appeared after finish without reload; clicking "About right" showed "Thanks, noted."; a second answer got 409; no sideways scroll at 320 / 375 / 768 / 1280 px |
 | AC-06 | TC-10, TC-13, TC-20, TC-24 | `PASS` | precommit (`MyAssignmentIT`, `MyFeedbackIT`, `FeedbackRatingDownIT`); full flow feedbackDue 4/1, `null` after the answer, `null` after a cancelled match |
 | AC-07 | TC-14…TC-16, one-service commands, RAM | `PASS` | `SchemaBoundaryTest`, `RatingSchemaIT`, `RatingServiceAccessIT`; stop / rebuild / start / logs on its own; healthy; 313–334 MiB |
 

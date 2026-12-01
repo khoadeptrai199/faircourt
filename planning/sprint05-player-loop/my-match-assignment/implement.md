@@ -100,7 +100,7 @@ Full-flow script steps (gateway `http://localhost:9090`, seeded demo accounts): 
 | AC-01 | TC-01…TC-05 (`MyAssignmentIT`), full-flow script | `PASS` | precommit 2026-11-27; `E2E OK` "four see own match, fifth sees none", start/finish steps |
 | AC-02 | TC-06, TC-07, TC-09 (`MyAssignmentIT`, `PlayerAccessIT`) | `PASS` | precommit 2026-11-27; exact bodies + `JsonAllowlist` |
 | AC-03 | TC-08 (`PlayerAccessIT`), TC-09, `GatewayAccessMatrixIT`, full-flow anonymous 401 / non-joined 404 | `PASS` | precommit 2026-11-27; `E2E OK` |
-| AC-04 | TC-10, TC-12 (Vitest) `PASS`; TC-11 browser check | `NOT VERIFIED` | Vitest PASS proves the card and polling rules; live polling in a browser (15 s update, pause when hidden, no "Loading…" flash) is the owner's TC-11 check, not run |
+| AC-04 | TC-10, TC-12 (Vitest) `PASS`; TC-11 browser check | `PASS` (except "pause when hidden": NOT VERIFIED) | 2026-12-01, headless Chrome (DevTools protocol, Windows) against the WSL stack at http://localhost:9091, scratch scripts not in the repo: the guest card changed without reload to "Your next match" after 13.8 s, "Playing now" after 11.3 s, and the feedback card after 13.8 s; no "Loading…" text during 17 s of polling. Pausing while the tab is hidden was not tested |
 
 ## Deviations from the design
 

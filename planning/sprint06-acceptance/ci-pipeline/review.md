@@ -21,12 +21,12 @@
 | 6 | low | `implement.md` AC-03 | Runner Docker Engine / Compose versions are not pinned | Stated in the AC-03 evidence | `FIXED` |
 | 7 | low | `implement.md` TC-01 | No run link or duration recorded | Marked "owner-reported; run link and duration not recorded yet" | `FIXED` |
 | 8 | medium | `implement.md` TC-05 | Pipeline not re-run on this branch | Run on 2026-12-01 in WSL: `PIPELINE OK` | `FIXED` |
-| 9 | medium | TC-02 / TC-03 | Failing-format run and `faircourt_test` log line not read | Owner reads them on GitHub Actions; deleting `ci-check-format` needs the owner's OK | `WAITING_OWNER` |
+| 9 | medium | TC-02 / TC-03 | Failing-format run and `faircourt_test` log line not read | TC-02 read through the public API 2026-12-01 (backend failed, others green; local `spotless:check` confirms the cause); branch deleted with the owner's OK. TC-03 log line still not read (log needs a login) | `FIXED` (TC-03 open) |
 | 10 | low | planning sync | Feature README, board row and the "Files" table were stale | Updated 2026-12-01 | `FIXED` |
 | 11 | low | `responsive-a11y-polish/README.md` | O-1 confirmation recorded for another feature on this branch | The owner chose the O-1 option in the conversation on 2026-11-30 (commit `b7217a8`); kept | `ACCEPTED` |
 
 ## Gate
 
 - Pre-commit pipeline: `PASS` (2026-12-01, WSL)
-- CI: green run on `feature/ci-pipeline` (owner-reported); failing-format run not read yet
-- Result: `PASSED` for the workflow file; AC-01 (failing path) and AC-02 wait for the owner's reading of the runs
+- CI: green run 46393905253 (about 3 min); failing-format run 46565098913 failed in the backend job only
+- Result: `PASSED`; AC-02's log line not read (GitHub log needs a login)

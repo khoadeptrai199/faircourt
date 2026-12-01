@@ -14,7 +14,7 @@
 |---|---|---|
 | F15 | [End-to-end smoke test + acceptance check](e2e-smoke-test/README.md) | `IN_REVIEW` |
 | F16 | [Responsive + accessibility polish](responsive-a11y-polish/README.md) | `IN_REVIEW` |
-| F17 | [CI pipeline](ci-pipeline/README.md) | `IN_PROGRESS` |
+| F17 | [CI pipeline](ci-pipeline/README.md) | `IN_REVIEW` |
 
 ## Demo at sprint end
 

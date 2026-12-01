@@ -83,10 +83,10 @@ Use http://localhost:9091 with the stack running. Make a test game with a guest 
 
 | AC | Check | Result | Evidence |
 |---|---|---|---|
-| AC-01 | T01, T02, T07 by code; TC-03 | `NOT VERIFIED` | fixes built and type-checked; widths need the owner's browser check |
+| AC-01 | T01, T02, T07 by code; TC-03 | `PASS` | 2026-12-01, headless Chrome (DevTools protocol, Windows) against the WSL stack, scratch scripts not in the repo: every route (`/`, `/g/{code}`, join, `/my/games/{id}` pending / assigned / feedback, `/host/games/new`, host board with a pending guest / empty / 403, review, `/login`, `/forgot-password`, `/reset-password`, `/nope`) at 320, 375, 768 and 1280 px had no sideways page scroll (`scrollWidth <= clientWidth`); the long guest name and long title wrap (screenshots checked); the court row scrolls by itself |
 | AC-02 | TC-01 | `PASS` | `styles/contrast.test.ts` (23 tests) in the pipeline: all used text pairs ≥ 4.5, accent on action ≥ 3 (large only), new input border `ink/55` 3.80:1 on white / 3.56:1 on background, focus outline ≥ 3 |
-| AC-03 | T04, T05 by code; TC-04 | `NOT VERIFIED` | keyboard walk needs the owner |
-| AC-04 | T06 by code; TC-02 `PASS`; TC-05 | `NOT VERIFIED` | `hooks/useAsync.test.ts` (4 tests) PASS; states need the owner's walk |
+| AC-03 | T04, T05 by code; TC-04 | `PASS` (partial) | 2026-12-01, same setup: on the host board, 26 Tab stops each showed a visible focus style and were all >= 44 px high; the assess dialog took focus, and Escape returned it to "Set level". NOT VERIFIED: the full keyboard walk (create game, swap with Space on review, Start / Finish dialog, guest join by keyboard only) |
+| AC-04 | T06 by code; TC-02 `PASS`; TC-05 | `PASS` | 2026-12-01, same setup: loading ("Loading…" on a slow network), empty board ("No players ready yet."), 403 ("You don't manage this game."), 409 from two tabs ("This lineup changed. Refresh suggestions"), playmatch-service stopped for 20 s (My game kept the last card and showed "Something went wrong." with "Try again"), guest cookie deleted ("Check in again and tell the host to remove your old entry." after 13.3 s) |
 
 ## Deviations from the design
 
