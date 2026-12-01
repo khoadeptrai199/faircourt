@@ -24,17 +24,17 @@ One review round; fixes were checked by the frontend checks, backend verify, the
 | 7 | low | `GameListingIT` | No valid guest identity token case at the service | Not possible: `IdentityToken` issues account tokens only; the guest-cookie 401 is covered in `GatewayAccessMatrixIT` | `ACCEPTED` |
 | 8 | low | `implement.md` | Deviations not recorded (SQL test data, venue name check, index, duplicated price rule), broken table | Recorded, table fixed | `FIXED` |
 | 9 | low | `FilterPanel` date input | Browser check: focus style read as missing on the date input | Screenshots show focus is visible; `:focus` classes added anyway | `FIXED` |
-| 10 | medium (copy) | `GameCard` | Card says "6+ sets per player" (existing string); design prose said "At least N sets per player" without a copy key | Owner decides | `WAITING_OWNER` |
-| 11 | low | `FilterPanel` | "Starts after" with no day sets the day to Today; pressing the active day chip clears day and time | Owner decides | `WAITING_OWNER` |
-| 12 | low | `GameStrip` | Label "Shown in Discovery: On / Off" joins approved words with ":" | Owner decides | `WAITING_OWNER` |
-| 13 | low | `CreateGamePage` | With "Other venue" two fields are labelled "Venue" (both approved strings) | Owner decides (needs a copy change) | `WAITING_OWNER` |
-| 14 | low | `ListedGameQuery` | A listed game stays in the list when its venue is later made inactive | Owner decides | `WAITING_OWNER` |
+| 10 | medium (copy) | `GameCard` | Card says "6+ sets per player" (existing string); design prose said "At least N sets per player" without a copy key | Owner 2026-12-01: keep "6+ sets per player" | `ACCEPTED` |
+| 11 | low | `FilterPanel` | "Starts after" with no day sets the day to Today; pressing the active day chip clears day and time | Owner 2026-12-01: accepted as built | `ACCEPTED` |
+| 12 | low | `GameStrip` | Label "Shown in Discovery: On / Off" joins approved words with ":" | Owner 2026-12-01: accepted as built | `ACCEPTED` |
+| 13 | low | `CreateGamePage` | With "Other venue" two fields are labelled "Venue" (both approved strings) | Owner 2026-12-01: new copy "Venue name" for the free-text field when "Other venue" is picked; done | `FIXED` |
+| 14 | low | `ListedGameQuery` | A listed game stays in the list when its venue is later made inactive | Owner 2026-12-01: hide them; list requires an active venue, listing on at an inactive venue → 400; ITs added | `FIXED` |
 | 15 | low | `ListedGameQuery` | Price-range rule duplicated from `PublicGameQuery` | Recorded; possible later refactor | `ACCEPTED` |
-| 16 | info | Create game (older code) | The same `:focus-visible`-only pattern exists on the Create game date / time inputs | Not changed (older code); owner decides | `WAITING_OWNER` |
+| 16 | info | Create game (older code) | The same `:focus-visible`-only pattern exists on the Create game date / time inputs | Owner 2026-12-01: fixed here (`:focus` classes on the Create game date and time inputs) | `FIXED` |
 
 ## Gate
 
 - Pre-commit pipeline: `PASS` (2026-12-01, WSL, final tree)
 - E2E smoke: `PASS` 12/12
 - Browser check: `PASS` (TC-25, TC-26)
-- Result: `PASSED` for the code; points 10–14 and 16 wait for the owner
+- Result: `PASSED`; all owner points decided 2026-12-01. Browser check of the "Venue name" label and the Create game focus ring after the last change: not run

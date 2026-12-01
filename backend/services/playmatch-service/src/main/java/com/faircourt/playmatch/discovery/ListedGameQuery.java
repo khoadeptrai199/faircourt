@@ -30,7 +30,7 @@ public class ListedGameQuery {
                        g.price_male_min_vnd, g.price_male_max_vnd, g.price_female_min_vnd, g.price_female_max_vnd
                 FROM game g
                 JOIN venue v ON v.id = g.venue_id
-                WHERE g.listed AND g.state = 'OPEN'
+                WHERE g.listed AND g.state = 'OPEN' AND v.active
                   AND g.ends_at > :windowStart AND g.starts_at < :windowEnd
                 """);
         if (filter.startsAtOrAfter() != null) {

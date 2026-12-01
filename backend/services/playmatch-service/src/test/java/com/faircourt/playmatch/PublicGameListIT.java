@@ -226,6 +226,16 @@ class PublicGameListIT {
         assertThat(JSON.readTree(response.body()).get("more").asBoolean()).isFalse();
     }
 
+    @Test
+    void aListedGameAtAnInactiveVenueIsNotReturned() throws Exception {
+        listed("ACTIVE01", at(0, 18, 0), at(0, 20, 0));
+        insertGame("INACT001", v3, true, "OPEN", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
+
+        HttpResponse<String> response = list();
+
+        assertThat(codes(response)).containsExactly("ACTIVE01");
+    }
+
     // ---- TC-02 to TC-07 ----------------------------------------------------------------------------------------
 
     @Test

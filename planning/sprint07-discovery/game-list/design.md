@@ -38,7 +38,7 @@ Not a blueprint MVP feature: blueprint §1 says "No public discovery … in the 
 |---|---|
 | Caller | anyone |
 | Identity source | none |
-| Access check | none; the query itself selects only `listed = true AND state = 'OPEN' AND ends_at > now` |
+| Access check | none; the query itself selects only `listed = true AND state = 'OPEN' AND venue.active AND ends_at > now` (games at an inactive venue are not listed; owner 2026-12-01) |
 | Request | query parameters, all optional: `date` (`YYYY-MM-DD`, Ho Chi Minh City day, from today to today + 13); `from` (`HH:mm`, needs `date`); `area` (repeatable, up to 10, each ≤ 60 chars); `format` (`SINGLES` \| `DOUBLES`); `maxPriceVnd` (0 – 10 000 000) |
 | Response | `200` `{"games": [ListedGame…], "more": boolean}` — at most 100 games, soonest `startsAt` first, then `publicCode`; `more = true` if more matched |
 | `ListedGame` | `publicCode`, `title`, `venue {name, area, address, latitude, longitude}`, `startsAt`, `endsAt`, `courtCount`, `matchFormat`, `minSets`, `pricePerPerson` (same shape as the public game page) |
@@ -81,7 +81,7 @@ Unknown or inactive `venueId` → `400 VALIDATION_FAILED`. All existing rules st
 | Identity source | identity token v2 (`aud` + method + path), `AccessPolicy.requireHost` |
 | Request | `{"listed": true\|false}` (JSON only, CSRF) |
 | Response | `200 {"listed": boolean}` |
-| Errors | `401` no account; `403 FORBIDDEN` not the host; `404 NOT_FOUND` unknown game; `409 STATE_CONFLICT` game not `OPEN`; `400 VALIDATION_FAILED` `listed = true` on a game without a venue from the list |
+| Errors | `401` no account; `403 FORBIDDEN` not the host; `404 NOT_FOUND` unknown game; `409 STATE_CONFLICT` game not `OPEN`; `400 VALIDATION_FAILED` `listed = true` on a game without a venue from the list, or whose venue is inactive (owner 2026-12-01; `listed = false` stays allowed while OPEN) |
 
 Host board answer gets `listed` and `venueFromList` (booleans) so the toggle can show its state (host audience only).
 
@@ -158,6 +158,7 @@ Transactions: Create game stays one transaction (venue read + game insert). List
 | `discovery.clear` | Clear filters |
 | `discovery.more` | Showing the first 100 games. Narrow the filters to see more. |
 | `createGame.venueFromList` / `otherVenue` | Venue · Other venue (not in the list) |
+| `createGame.venueName` | Venue name (label of the free-text field when the picker is shown; with no picker the field keeps `createGame.venueLabel` "Venue") — owner 2026-12-01 |
 | `createGame.listed` | Show in Discovery |
 | `createGame.listedHint` | Anyone can find this game and ask to join. You still approve every player. |
 | `createGame.listedNeedsVenue` | Pick a venue from the list to show this game in Discovery. |

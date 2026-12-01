@@ -249,6 +249,8 @@ export const copy = {
     titleLabel: 'Title',
     titleHelp: 'For example: Friday after-work doubles',
     venueLabel: 'Venue',
+    // Owner approved 2026-12-01: label of the free-text field when the venue picker is shown.
+    venueName: 'Venue name',
     // Game list with filters (owner approved the copy table 2026-12-01, design section 7).
     venueFromList: 'Venue',
     otherVenue: 'Other venue (not in the list)',

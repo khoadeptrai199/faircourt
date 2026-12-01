@@ -217,6 +217,7 @@ function CreateGameForm() {
           <TextField
             id="cg-day"
             type="date"
+            className={DATE_TIME_FOCUS}
             label={t.dayLabel}
             value={values.day}
             aria-invalid={shown('day') ? true : undefined}
@@ -232,6 +233,7 @@ function CreateGameForm() {
             <TextField
               id="cg-starts"
               type="time"
+              className={DATE_TIME_FOCUS}
               label={t.startsLabel}
               value={values.starts}
               aria-invalid={shown('starts') ? true : undefined}
@@ -242,6 +244,7 @@ function CreateGameForm() {
             <TextField
               id="cg-ends"
               type="time"
+              className={DATE_TIME_FOCUS}
               label={t.endsLabel}
               value={values.ends}
               aria-invalid={shown('ends') ? true : undefined}
@@ -508,6 +511,10 @@ function SubmitResult({
   }
 }
 
+// Chrome does not match :focus-visible inside date and time parts, so plain :focus gets the same ring.
+const DATE_TIME_FOCUS =
+  'focus:border-action focus:outline-3 focus:outline-offset-1 focus:outline-action/40'
+
 // Venue picker (venues grouped by area) with "Other venue" that keeps the free-text field, plus the Show in Discovery
 // checkbox, enabled only with a venue from the list (Game list with filters, design section 7).
 function VenueFields({
@@ -564,7 +571,7 @@ function VenueFields({
         <div>
           <TextField
             id="cg-venue"
-            label={t.venueLabel}
+            label={venues.length > 0 ? t.venueName : t.venueLabel}
             value={values.venue}
             autoComplete="off"
             aria-invalid={error ? true : undefined}

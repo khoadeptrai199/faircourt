@@ -182,6 +182,29 @@ class GameListingIT {
     }
 
     @Test
+    void turningListingOnAtAnInactiveVenueIs400AndTurningItOffStillWorks() throws Exception {
+        UUID game = insertGame("INACT002", "OPEN", venue);
+        jdbc.sql("UPDATE venue SET active = false WHERE id = :id")
+                .param("id", venue)
+                .update();
+
+        HttpResponse<String> on = setListed(game, host, true);
+
+        assertThat(on.statusCode()).as(on.body()).isEqualTo(400);
+        assertThat(on.body()).contains("\"code\":\"VALIDATION_FAILED\"");
+        assertThat(isListed(game)).isFalse();
+
+        jdbc.sql("UPDATE game SET listed = true WHERE id = :id")
+                .param("id", game)
+                .update();
+
+        HttpResponse<String> off = setListed(game, host, false);
+
+        assertThat(off.statusCode()).as(off.body()).isEqualTo(200);
+        assertThat(isListed(game)).isFalse();
+    }
+
+    @Test
     void aBodyWithoutListedOrNotJsonIs400AndChangesNothing() throws Exception {
         UUID game = insertGame("LISTME03", "OPEN", venue);
         String path = path(game);

@@ -134,3 +134,20 @@ T08 validation (2026-12-01):
 - T07: the venue picker is hidden while the venue list is empty, loading or failed (only the free-text field then, same as "Other venue"). The Show in Discovery checkbox is disabled with "Other venue" and shows `createGame.listedNeedsVenue` as its hint; picking "Other venue" unticks it; `validate` still returns the `listedNeedsVenue` error as a guard (TC-24). The `GameStrip` switch is disabled while saving or when the game is not OPEN; a failure shows `common.errorTitle`.
 - T08 browser check: the "Pick a day" date input gets `focus:` outline classes next to `focus-visible:` (Chrome does not match `:focus-visible` while focus is in the date input's inner parts). The same pattern in the existing Create game date / time inputs is not changed here (older code; noted for the owner).
 - Not verified: the page with the owner's real venue rows (only two local test venues, now inactive); "pause when hidden" is not part of this feature.
+- Owner decisions 2026-12-01 (applied after review): (1) new copy `createGame.venueName` "Venue name" is the label of the free-text venue field while the picker is shown; with no picker (empty or failed venue list) the label stays `venueLabel` "Venue" (inline choice, no pure helper, no new Vitest case); (2) a game at an inactive venue is not listed: `ListedGameQuery` requires `v.active`, `GameListingService` answers `400 VALIDATION_FAILED` for `listed = true` at an inactive venue (`listed = false` still allowed while OPEN), host board `venueFromList` unchanged; new ITs `PublicGameListIT.aListedGameAtAnInactiveVenueIsNotReturned` and `GameListingIT.turningListingOnAtAnInactiveVenueIs400AndTurningItOffStillWorks`; (3) date and time inputs on Create game got the plain `:focus` ring next to `:focus-visible` (Chrome does not match `:focus-visible` inside date parts).
+
+Owner-decision reruns (2026-12-01, WSL):
+
+| Date | Machine | Command | Result |
+|---|---|---|---|
+| 2026-12-01 | WSL | `docker compose run --rm --no-deps frontend sh -c "npm run format && npm run format:check && npm test && npm run build"` | PASS (build OK; Vitest counts unchanged, no new case) |
+| 2026-12-01 | WSL | `docker compose run --rm --build backend-format` | PASS |
+| 2026-12-01 | WSL | `docker compose --profile test run --rm --build backend-test mvn -B -pl services/playmatch-service,services/gateway -am verify` | PASS (BUILD SUCCESS; gateway 136 IT, playmatch 21 unit + 215 IT, 0 failures) |
+
+After the owner-decision changes (2026-12-01, WSL):
+
+| Date | Machine | Command | Result |
+|---|---|---|---|
+| 2026-12-01 | WSL | `docker compose up -d --build playmatch-service`; `bash scripts/precommit.sh` (stack up) | PASS: `PIPELINE OK` (Vitest 9 files passed) |
+| 2026-12-01 | WSL | `docker compose --profile test run --rm --build backend-test mvn -B -pl tests/e2e-smoke -am -Pe2e verify` | PASS: `HostGuestFlowE2E` 12/12 |
+| — | — | browser check of the "Venue name" label and the Create game date / time focus ring | NOT VERIFIED (not re-run after this change) |
