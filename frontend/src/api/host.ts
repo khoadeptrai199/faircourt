@@ -5,6 +5,7 @@ import type {
   HostAttendanceChange,
   HostBoard,
   HostedGame,
+  HostListing,
   RecordAssessment,
 } from './types'
 
@@ -46,5 +47,17 @@ export function changeAttendance(change: {
   return apiPatch<HostAttendanceChange>(
     `/host/games/${encodeURIComponent(change.gameId)}/attendance/${encodeURIComponent(change.attendanceId)}`,
     { state: change.state },
+  )
+}
+
+// Host write (Game list with filters): show this game in Discovery or take it out again (open games with a venue
+// from the list only).
+export function setListing(request: {
+  gameId: string
+  listed: boolean
+}): Promise<HostListing> {
+  return apiPatch<HostListing>(
+    `/host/games/${encodeURIComponent(request.gameId)}/listing`,
+    { listed: request.listed },
   )
 }

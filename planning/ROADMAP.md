@@ -136,6 +136,9 @@ Each decision blocks only the features listed. "Recommended" is a proposal; noth
 | OD-24 | Can the host undo "left" (`LEFT → READY`)? Not in the §11 diagram | (a) no, left is final in MVP · (b) allow | **DECIDED 2026-11-26: (a)** left is final (owner) | F07 |
 | OD-25 | Owner: players do not use the app during play; "host puts players on a court → Playing, host taps Done when the set ends". Drop the blueprint's `ASSIGNED` step (planned match on a court card, then Start)? | (a) keep §11 `ASSIGNED → PLAYING` · (b) confirming a match makes players `PLAYING` at once | **DECIDED 2026-11-26: (a) keep `ASSIGNED`** (owner, Match confirm design D-1): §0 steps 3–4 need `PLANNED` + host Start; Start sits on the board court card | F10, F11 |
 | OD-26 | Which start/end times may a host pick when creating a game? Blueprint only has `ends_at > starts_at` | (a) only end after start · (b) also the game has not ended yet and lasts at most 12 hours · (c) (b) plus start at most 60 days ahead | **DECIDED 2026-11-26: (b)** the game has not ended yet and lasts at most 12 hours (owner) | F08 |
+| OD-27 | Source of the real venue rows for Discovery (name, address, area, coordinates); Claude must not invent venues | (a) owner sends 5–15 venues with coordinates from Google Maps · (b) a few clearly fake demo venues at owner-picked points, real list later · (c) hosts add venues (needs moderation) | **DECIDED 2026-12-01: (a) + (b)** (owner) | F22 |
+| OD-28 | What is an "area" in the Discovery filter? (Vietnam removed the district level in 2025, as far as known — not verified) | (a) familiar old district names · (b) new official ward names · (c) both | **DECIDED 2026-12-01: (a)** (owner) | F22 |
+| OD-29 | Can the host turn "Show in Discovery" off / on after creating a game? | (a) yes, switch on the host board while open · (b) only at creation | **DECIDED 2026-12-01: (a)** (owner) | F22 |
 
 ## 6. Later backlog (not scheduled)
 
@@ -156,10 +159,10 @@ Nothing here enters a sprint without an owner decision. IDs are stable.
 | L-11 | Account verification and abuse controls before public signup (recovery by emailed code moved into the MVP as F21, owner 2026-11-18) | Blueprint §15 |
 | L-12 | Modules 2–4: recurring sessions/RSVP, live tournament, swing review | Blueprint §2 |
 | L-13 | `storage-service` (files: avatars, videos, …): build when the first feature needs file storage | Owner 2026-11-17 |
-| L-14 | Discovery map (Ho Chi Minh City first): venues with open play sessions as points on a map, like Google Maps; tapping one shows a summary (group name, price, minimum sets, level, time); real-time updates of courts/people | Owner 2026-11-17 (future direction; reason Kafka is expected) |
+| L-14 | Discovery map (Ho Chi Minh City first): venues with open play sessions as points on a map, like Google Maps; tapping one shows a summary (group name, price, minimum sets, level, time); real-time updates of courts/people | Owner 2026-11-17 (future direction; reason Kafka is expected) ; scheduled as F23 Game map in S07 (2026-12-01) |
 | L-15 | Show the **host's** phone number (the person who rents the courts and recruits walk-ins, not the venue owner); one tap to call | Owner 2026-11-17 |
 | L-16 | Real-time chat box with the **host** (not the venue owner) | Owner 2026-11-17 |
-| L-18 | Discovery list: all open play sessions in Ho Chi Minh City, filter by area, level, price, travel distance (like hotel booking) | Owner 2026-11-17 |
+| L-18 | Discovery list: all open play sessions in Ho Chi Minh City, filter by area, level, price, travel distance (like hotel booking) | Owner 2026-11-17; scheduled as F22 Game list in S07 (2026-12-01; level filter left out: a game has no level yet) |
 | L-19 | One standard error-code catalogue for every hop: browser → gateway, service → service (`/internal/v1/**`) and calls to third-party APIs (if any): code names, HTTP status, retry/timeout meaning, how a downstream error is mapped. Today `common-web` `ErrorCode` covers gateway and services only | Owner, 2026-11-18 (public game page review) |
 | L-17 | Keycloak / OIDC for accounts (signup, recovery, MFA); trigger: before public signup | Conversation 2026-11-17 |
 | L-20 | App navigation: about 5 items in a top bar on desktop, 4–5 items in a bottom bar on phones; each item is added when its feature ships (relates to F16 "bottom navigation"). Mocked up in F20 only | Owner 2026-11-18 |

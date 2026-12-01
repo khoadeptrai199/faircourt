@@ -64,7 +64,7 @@ class PlaymatchSchemaIT {
         assertThat(jdbc.sql("""
 						SELECT table_name FROM information_schema.tables
 						WHERE table_schema = 'playmatch' ORDER BY table_name""").query(String.class).list())
-                .containsExactly("attendance", "flyway_schema_history", "game", "match_player", "play_match");
+                .containsExactly("attendance", "flyway_schema_history", "game", "match_player", "play_match", "venue");
     }
 
     @Test

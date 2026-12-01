@@ -376,6 +376,38 @@ class PlaymatchServiceAccessIT {
                 .single();
     }
 
+    /** Game list: the list and venue routes are open to anyone for GET only (exact paths). */
+    @Test
+    void gameListAndVenueRoutesAreOpenToAnonymousForGetOnly() throws Exception {
+        for (String path : new String[] {"/api/v1/public/games", "/api/v1/public/venues"}) {
+            HttpResponse<String> get = send("GET", path);
+
+            assertThat(get.statusCode()).as(path).isEqualTo(200);
+            assertThat(get.headers().allValues("Set-Cookie")).isEmpty();
+            for (String method : new String[] {"POST", "PUT", "PATCH", "DELETE"}) {
+                assertThat(send(method, path).statusCode())
+                        .as(method + " " + path)
+                        .isEqualTo(401);
+            }
+        }
+        assertThat(send("GET", "/api/v1/public/venues/extra").statusCode()).isEqualTo(401);
+    }
+
+    /** Game list TC-17: no identity token is 401 JSON; the listing route is open for PATCH only. */
+    @Test
+    void listingRouteIsOpenForPatchOnlyAndAnswersWithoutTokenAs401() throws Exception {
+        String path = "/api/v1/host/games/22222222-2222-2222-2222-222222222222/listing";
+
+        HttpResponse<String> patch = sendWithToken("PATCH", path, null, "{\"listed\":true}");
+
+        assertThat(patch.statusCode()).isEqualTo(401);
+        assertThat(patch.body()).contains("\"code\":\"UNAUTHENTICATED\"");
+        for (String method : new String[] {"GET", "POST", "PUT", "DELETE"}) {
+            assertThat(send(method, path).statusCode()).as(method).isEqualTo(401);
+        }
+        assertThat(send("PATCH", path + "/extra").statusCode()).isEqualTo(401);
+    }
+
     @Test
     void publicGamePageIsOpenToAnonymousForGetOnly() throws Exception {
         // Unknown code: the route is open, so the answer is the controller's 404, not the security chain's 401.

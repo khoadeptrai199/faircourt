@@ -177,6 +177,10 @@ export const copy = {
     statusLabel: 'How sure are you?',
     assessConflict:
       "This player can't be changed now. The board was refreshed.",
+    // Game list with filters (owner approved the copy table 2026-12-01, design section 7).
+    listed: 'Shown in Discovery',
+    listedOn: 'On',
+    listedOff: 'Off',
   },
   matchReview: {
     title: 'Suggested matches',
@@ -199,9 +203,42 @@ export const copy = {
     benchTitle: 'Ready, not picked',
     edited: 'You changed this court.',
   },
+  // Find a game (Game list with filters, owner approved the copy table 2026-12-01, design section 7).
+  discovery: {
+    title: 'Find a game',
+    intro:
+      'Open walk-in games in Ho Chi Minh City. Pick one to see the details and join.',
+    filters: 'Filters',
+    day: 'Day',
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+    pickDay: 'Pick a day',
+    startsAfter: 'Starts after',
+    anyTime: 'Any time',
+    area: 'Area',
+    format: 'Format',
+    any: 'Any',
+    singles: 'Singles',
+    doubles: 'Doubles',
+    maxPrice: 'Highest price per person',
+    anyPrice: 'Any price',
+    distance: 'Distance',
+    anyDistance: 'Any distance',
+    withinKm: (n: number) => `Within ${n} km`,
+    useLocation: 'Use my location',
+    locationHint:
+      'Your location stays on this device. It is only used to sort by distance.',
+    locationDenied: 'Location is off. You can still filter by area.',
+    kmAway: (n: number) => `${n} km away`,
+    priceNotSet: 'Price not set',
+    empty: 'No games match these filters.',
+    clear: 'Clear filters',
+    more: 'Showing the first 100 games. Narrow the filters to see more.',
+  },
   home: {
     hostedTitle: 'Games you host',
     hostedEmpty: 'You are not hosting any games yet.',
+    findGame: 'Find a game',
     manage: 'Manage',
     createGame: 'Create a game',
   },
@@ -212,6 +249,16 @@ export const copy = {
     titleLabel: 'Title',
     titleHelp: 'For example: Friday after-work doubles',
     venueLabel: 'Venue',
+    // Owner approved 2026-12-01: label of the free-text field when the venue picker is shown.
+    venueName: 'Venue name',
+    // Game list with filters (owner approved the copy table 2026-12-01, design section 7).
+    venueFromList: 'Venue',
+    otherVenue: 'Other venue (not in the list)',
+    listed: 'Show in Discovery',
+    listedHint:
+      'Anyone can find this game and ask to join. You still approve every player.',
+    listedNeedsVenue:
+      'Pick a venue from the list to show this game in Discovery.',
     dayLabel: 'Day',
     startsLabel: 'Starts',
     endsLabel: 'Ends',

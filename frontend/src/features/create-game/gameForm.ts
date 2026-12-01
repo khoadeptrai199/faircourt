@@ -17,6 +17,8 @@ export type PriceText = { min: string; max: string }
 export type FormValues = {
   title: string
   venue: string
+  venueId: string // '' = other venue (free text)
+  listed: boolean
   day: string
   starts: string
   ends: string
@@ -28,7 +30,15 @@ export type FormValues = {
 }
 
 export type FieldKey =
-  'title' | 'venue' | 'day' | 'starts' | 'ends' | 'minSets' | 'male' | 'female'
+  | 'title'
+  | 'venue'
+  | 'listed'
+  | 'day'
+  | 'starts'
+  | 'ends'
+  | 'minSets'
+  | 'male'
+  | 'female'
 
 export type FieldError =
   | { kind: 'required' }
@@ -36,6 +46,7 @@ export type FieldError =
   | { kind: 'timeWindow' }
   | { kind: 'minSets' }
   | { kind: 'price' }
+  | { kind: 'listedNeedsVenue' }
 
 export type FieldErrors = Partial<Record<FieldKey, FieldError>>
 
@@ -43,6 +54,7 @@ export type FieldErrors = Partial<Record<FieldKey, FieldError>>
 export const FIELD_ORDER: FieldKey[] = [
   'title',
   'venue',
+  'listed',
   'day',
   'starts',
   'ends',
@@ -66,6 +78,8 @@ export function initialValues(): FormValues {
   return {
     title: '',
     venue: '',
+    venueId: '',
+    listed: false,
     day: todayInVietnam(),
     starts: '18:00',
     ends: '21:00',
@@ -156,9 +170,15 @@ export function validate(
   if (title === '') errors.title = { kind: 'required' }
   else if (title.length > 120) errors.title = { kind: 'tooLong', max: 120 }
 
-  const venue = values.venue.trim()
-  if (venue === '') errors.venue = { kind: 'required' }
-  else if (venue.length > 160) errors.venue = { kind: 'tooLong', max: 160 }
+  if (values.venueId === '') {
+    const venue = values.venue.trim()
+    if (venue === '') errors.venue = { kind: 'required' }
+    else if (venue.length > 160) errors.venue = { kind: 'tooLong', max: 160 }
+  }
+  // Show in Discovery needs a venue from the list (design section 7).
+  if (values.listed && values.venueId === '') {
+    errors.listed = { kind: 'listedNeedsVenue' }
+  }
 
   if (values.day === '') errors.day = { kind: 'required' }
   if (values.starts === '') errors.starts = { kind: 'required' }
@@ -195,7 +215,9 @@ export function toInput(values: FormValues): CreateGameInput | null {
   const hasPrice = male.line !== null || female.line !== null
   return {
     title: values.title.trim(),
-    venue: values.venue.trim(),
+    ...(values.venueId
+      ? { venueId: values.venueId, listed: values.listed }
+      : { venue: values.venue.trim() }),
     startsAt: instants.startsAt,
     endsAt: instants.endsAt,
     courtCount: values.courtCount,

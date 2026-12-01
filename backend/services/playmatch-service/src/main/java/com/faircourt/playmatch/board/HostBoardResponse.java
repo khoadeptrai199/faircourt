@@ -24,7 +24,9 @@ public record HostBoardResponse(Instant asOf, Game game, List<Player> players, L
             int courtCount,
             GameState state,
             MatchFormat matchFormat,
-            int minSets) {}
+            int minSets,
+            boolean listed,
+            boolean venueFromList) {}
 
     /** {@code kind}, {@code band} and {@code bandStatus} are null when player-service did not know the player. */
     public record Player(

@@ -44,6 +44,8 @@ public class GameService {
         CallerIdentity.Account account = policy.requireAccount(caller);
         Instant now = clock.instant();
         validateRules(request, now);
+        String venueName = venueName(request);
+        boolean listed = Boolean.TRUE.equals(request.listed());
 
         CreateGameRequest.Price price = request.pricePerPerson();
         PriceRange male = line(price == null ? null : price.male());
@@ -55,16 +57,20 @@ public class GameService {
                             INSERT INTO game (id, public_code, host_user_id, title, venue, starts_at, ends_at,
                                               court_count, match_format, min_sets,
                                               price_male_min_vnd, price_male_max_vnd,
-                                              price_female_min_vnd, price_female_max_vnd, created_at)
+                                              price_female_min_vnd, price_female_max_vnd, created_at,
+                                              venue_id, listed)
                             VALUES (:id, :code, :host, :title, :venue, :startsAt, :endsAt,
                                     :courtCount, :matchFormat, :minSets,
-                                    :maleMin, :maleMax, :femaleMin, :femaleMax, :createdAt)
+                                    :maleMin, :maleMax, :femaleMin, :femaleMax, :createdAt,
+                                    :venueId, :listed)
                             ON CONFLICT (public_code) DO NOTHING""")
                     .param("id", id)
                     .param("code", code)
                     .param("host", account.userId())
                     .param("title", request.title().trim())
-                    .param("venue", request.venue().trim())
+                    .param("venue", venueName)
+                    .param("venueId", request.venueId())
+                    .param("listed", listed)
                     .param("startsAt", request.startsAt().withOffsetSameInstant(ZoneOffset.UTC))
                     .param("endsAt", request.endsAt().withOffsetSameInstant(ZoneOffset.UTC))
                     .param("courtCount", request.courtCount())
@@ -85,8 +91,17 @@ public class GameService {
 
     /** Rules that Bean Validation cannot express (design 3.1, OD-26); every failure is 400. */
     static void validateRules(CreateGameRequest request, Instant now) {
-        if (request.title().trim().length() > TITLE_MAX
-                || request.venue().trim().length() > VENUE_MAX) {
+        if (request.title().trim().length() > TITLE_MAX) {
+            throw invalid();
+        }
+        if (request.venueId() == null
+                && (request.venue() == null
+                        || request.venue().isBlank()
+                        || request.venue().trim().length() > VENUE_MAX)) {
+            // Free-text venue: required unless a venue from the list is chosen.
+            throw invalid();
+        }
+        if (Boolean.TRUE.equals(request.listed()) && request.venueId() == null) {
             throw invalid();
         }
         Instant startsAt = request.startsAt().toInstant();
@@ -101,6 +116,18 @@ public class GameService {
             checkLine(price.male());
             checkLine(price.female());
         }
+    }
+
+    /** The stored venue text: the venue's name when one from the list is chosen (400 if unknown or inactive). */
+    private String venueName(CreateGameRequest request) {
+        if (request.venueId() == null) {
+            return request.venue().trim();
+        }
+        return jdbc.sql("SELECT name FROM venue WHERE id = :id AND active")
+                .param("id", request.venueId())
+                .query(String.class)
+                .optional()
+                .orElseThrow(GameService::invalid);
     }
 
     private static void checkLine(CreateGameRequest.Line line) {
