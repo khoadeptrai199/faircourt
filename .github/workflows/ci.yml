@@ -4,8 +4,10 @@
 # the run copies .env.example (development-only values, already public in the repository).
 name: CI
 
+# Push only on main + every pull request: a branch with an open PR runs once per push, not twice (owner 2026-12-01).
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -53,11 +55,22 @@ jobs:
             exit 1
           fi
       - name: No applied Flyway migration edited, renamed or deleted
+        # Pull request: compare with the PR base. Push to main: compare with the commit before this push, so a
+        # migration edited straight on main is caught too (owner 2026-12-01); fall back to main if that commit is
+        # unknown (first push, or history rewritten).
         env:
+          EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref || 'main' }}
+          BEFORE: ${{ github.event.before }}
         run: |
           git fetch --no-tags origin "$BASE_REF"
-          changed="$(git diff --name-status "origin/$BASE_REF"...HEAD -- '*/db/migration/*.sql' | grep -E '^(M|D|R)' || true)"
+          range="origin/$BASE_REF...HEAD"
+          if [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && ! printf '%s' "$BEFORE" | grep -qE '^0+$' \
+            && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            range="$BEFORE..HEAD"
+          fi
+          echo "Compared: $range"
+          changed="$(git diff --name-status "$range" -- '*/db/migration/*.sql' | grep -E '^(M|D|R)' || true)"
           if [ -n "$changed" ]; then
             echo "$changed"
             echo "FAIL: an existing migration was changed. Add a new V<n>__ file instead."

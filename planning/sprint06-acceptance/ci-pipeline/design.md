@@ -30,9 +30,9 @@ The format steps that **rewrite** files (`spotless:apply`, `prettier --write`) a
 | Item | Value |
 |---|---|
 | File | `.github/workflows/ci.yml` (new; the only new file) |
-| Triggers | `push` (all branches), `pull_request` |
+| Triggers | `push` on `main`, `pull_request` (changed 2026-12-01 by the owner from "push on all branches", to avoid two runs per push on a branch with an open PR) |
 | Runner | `ubuntu-24.04` (pinned image name, not `ubuntu-latest`) |
-| Jobs | `backend` (compose `backend-test`: `mvn -B clean verify`), `frontend` (compose `frontend`: format check, Vitest, build), `guards` (forbidden files, migration guard) — run in parallel |
+| Jobs | `backend` (compose `backend-test`: `mvn -B clean verify`), `frontend` (compose `frontend`: format check, Vitest, build), `guards` (forbidden files, migration guard: PR → against the PR base; push to `main` → against the commit before the push, fallback `main`; owner 2026-12-01) — run in parallel |
 | Actions | only `actions/checkout`, pinned to an exact version (looked up at build time with `git ls-remote --tags`, not guessed); no other marketplace action |
 | Setup | `cp .env.example .env` |
 | Concurrency | a newer push on the same branch cancels the older run |

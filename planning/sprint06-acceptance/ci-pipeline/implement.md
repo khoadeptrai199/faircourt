@@ -47,6 +47,8 @@ Deleted files: none in the repo. The throw-away GitHub branch `ci-check-format` 
 | 2026-12-01 | Windows (Git Bash) | `git switch -c ci-check-format` from `feature/ci-pipeline` (`508039f`); one line in `RatingServiceApplication.java` changed to `SpringApplication.run(  RatingServiceApplication.class,args );`; commit `03eac36` | PASS (throw-away branch only; `feature/ci-pipeline` unchanged) |
 | 2026-12-01 | WSL (SSH) | `git push -u origin ci-check-format` | PASS: new branch on GitHub. Its run result is read by the owner (expected: backend fails at `spotless:check`, frontend and guards green) |
 | 2026-12-01 | WSL | `bash scripts/precommit.sh` on `feature/ci-pipeline` (with the doc changes above) | PASS: `PIPELINE OK`, exit 0 (TC-05) |
+| 2026-12-01 | Windows (Git Bash) | guard range logic run locally with simulated values: push with known `before` → `before..HEAD`; all-zero `before`, unknown `before`, pull request → `origin/main...HEAD` | PASS (all four as expected) |
+| 2026-12-01 | Windows (Git Bash) | temporary commit object (own index file, no branch, working tree unchanged) appending one line to `auth-service/.../V1__initial_schema.sql`; `git diff --name-status HEAD..<it> -- '*/db/migration/*.sql'` | PASS: `M …V1__initial_schema.sql` found, so the guard fails on it |
 
 ## Acceptance evidence
 
@@ -59,4 +61,5 @@ Deleted files: none in the repo. The throw-away GitHub branch `ci-check-format` 
 ## Deviations from the design
 
 - Frontend job: `docker compose run --rm --build --no-deps frontend …` adds `--build` compared with pipeline step 4, because a fresh CI runner has no built frontend image. The image installs `node_modules` at build, so no separate `npm ci` (closes the T01 note). Same checks, same pinned image.
+- Owner-approved changes after review (2026-12-01): triggers are push on `main` + every pull request (was push on all branches); the migration guard on a push to `main` compares with the commit before the push (was `origin/main...HEAD`, empty on `main`). From now on a feature branch runs CI only once a pull request is open.
 - Guards job: `timeout-minutes: 10` instead of the 30 min in design §3 / T01 (the job only runs `git` commands). Shorter limit, no check weakened.

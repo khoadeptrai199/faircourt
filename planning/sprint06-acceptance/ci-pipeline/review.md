@@ -13,8 +13,8 @@
 
 | # | Severity | Where | Finding | Action | Status |
 |---|---|---|---|---|---|
-| 1 | medium | `ci.yml` guards, migration step | On a push to `main` itself the guard diffs `origin/main...HEAD`, which is empty, so an edited applied migration pushed straight to `main` is not caught (the approved design says "main on push") | Proposed to the owner: on `push`, diff `github.event.before..HEAD` (fallback `origin/main` for a new branch). Goes beyond the approved design | `WAITING_OWNER` |
-| 2 | low | `ci.yml` triggers | A branch with an open PR runs the pipeline twice per push (push ref and PR ref do not cancel each other) | Proposed to the owner: `push` only on `main` + `pull_request`, or accept | `WAITING_OWNER` |
+| 1 | medium | `ci.yml` guards, migration step | On a push to `main` itself the guard diffs `origin/main...HEAD`, which is empty, so an edited applied migration pushed straight to `main` is not caught (the approved design says "main on push") | Proposed to the owner: on `push`, diff `github.event.before..HEAD` (fallback `origin/main` for a new branch). Goes beyond the approved design. Owner approved 2026-12-01; done in `ci.yml`, checked locally with simulated values and a temporary commit object | `FIXED` |
+| 2 | low | `ci.yml` triggers | A branch with an open PR runs the pipeline twice per push (push ref and PR ref do not cancel each other) | Proposed to the owner: `push` only on `main` + `pull_request`, or accept. Owner chose push on `main` + PRs (2026-12-01) | `FIXED` |
 | 3 | low | `ci.yml` guards | Stacked branches are compared with `main`; a migration added on the parent branch and edited on the child shows as `A` | Same gap as `scripts/precommit.sh`; kept | `ACCEPTED` |
 | 4 | low | `ci.yml` guards regex | `.env.local` / `.env.production` would not be caught | Same as pipeline step 5, as designed; kept | `ACCEPTED` |
 | 5 | low | `implement.md` deviations | `--build` on the frontend step and `timeout-minutes: 10` on guards were not recorded | Recorded under "Deviations from the design" | `FIXED` |
