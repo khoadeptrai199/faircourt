@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Sprint | S07 Discovery |
-| Status | `IN_REVIEW` |
+| Status | `DONE` |
 | Blueprint | §1 (out of the first release; post-MVP by owner direction), §3, §13, §16 |
 | Depends on | F08 (Create game), F06 (Host board), F03 (Public game page) |
-| Waiting for | Owner: Gate 3 — review the branch, open the PR, merge, confirm `DONE`; real venue list (OD-27) |
+| Waiting for | — (real venue list, OD-27 (a), still to come from the owner) |
 | Suggested branch | `feature/game-list` |
 | Last updated | 2026-12-01 |
 
@@ -49,3 +49,4 @@ A visitor opens "Find a game" and sees the open walk-in games in Ho Chi Minh Cit
 - 2026-12-01 — Built (T01–T08): pipeline PASS, E2E 12/12, browser check PASS; three fresh-session reviews, fixes applied ([review.md](review.md)). Status `IN_REVIEW`.
 - 2026-12-01 — Owner review decisions: card keeps "6+ sets per player"; "Starts after" without a day = Today and the "Shown in Discovery: On / Off" label accepted; new copy "Venue name" for the free-text field when "Other venue" is picked; games at an inactive venue are hidden and listing cannot be turned on there; Create game date / time inputs get the same `:focus` outline fix.
 - 2026-12-01 — Owner decisions applied (Venue name label, inactive venue hidden, Create game focus fix); pipeline PASS, E2E 12/12. Waiting for Gate 3.
+- 2026-12-01 — Gate 3: owner merged PR #19 and confirmed `DONE` ("đã merge PR, xác nhận DONE"). Status `DONE`.
