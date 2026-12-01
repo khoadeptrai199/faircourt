@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | Sprint | S07 Discovery |
-| Status | `APPROVED` |
+| Status | `IN_REVIEW` |
 | Blueprint | §1 (out of the first release; post-MVP by owner direction), §3, §13, §16 |
 | Depends on | F08 (Create game), F06 (Host board), F03 (Public game page) |
-| Waiting for | Gate 2: owner approves the plan and test cases in implement.md; demo venue points (OD-27 b) |
+| Waiting for | Gate 3: owner decisions in review.md (points 10–14, 16), then commit + PR |
 | Suggested branch | `feature/game-list` |
 | Last updated | 2026-12-01 |
 
-Docs: [design.md](design.md) · [implement.md](implement.md)
+Docs: [design.md](design.md) · [implement.md](implement.md) · [review.md](review.md)
 
 ## Goal
 
@@ -45,3 +45,5 @@ A visitor opens "Find a game" and sees the open walk-in games in Ho Chi Minh Cit
 - 2026-12-01 — Owner asked to start the Discovery design. Owner choices: list first, map next (new sprint S07); host opts in per game, default off; fixed venue list; filters date / time, area, price + format, distance.
 - 2026-12-01 — Design drafted ([design.md](design.md)); waiting for Gate 1.
 - 2026-12-01 — Gate 1 (spec) approved by the owner: all recommendations (OD-27 a+b, OD-28 a, OD-29 a; D-4 … D-8 and the copy table as written). Status `APPROVED`.
+- 2026-12-01 — Gate 2 (plan) approved by the owner ("duyệt hết như đề xuất"): T01–T08, TC-01…TC-27. No demo venue points given yet, so the seeder adds no demo venues (T01). Status `IN_PROGRESS`.
+- 2026-12-01 — Built (T01–T08): pipeline PASS, E2E 12/12, browser check PASS; three fresh-session reviews, fixes applied ([review.md](review.md)). Status `IN_REVIEW`.

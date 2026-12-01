@@ -1,13 +1,16 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { ApiError } from '../../api/errors'
+import { listVenues } from '../../api/discovery'
 import { createGame } from '../../api/games'
+import type { Venue } from '../../api/types'
 import Button from '../../components/Button'
 import ErrorBanner from '../../components/ErrorBanner'
 import Logo from '../../components/Logo'
 import TextField from '../../components/TextField'
 import { copy } from '../../copy/en'
 import { useAccount } from '../../hooks/useAccount'
+import { useAsync } from '../../hooks/useAsync'
 import { useMutation } from '../../hooks/useMutation'
 import { formatVndRange } from '../../lib/money'
 import { formatGameTime } from '../../lib/time'
@@ -33,6 +36,7 @@ const LOGIN_PATH = `/login?next=${encodeURIComponent('/host/games/new')}`
 const FOCUS_ID: Record<FieldKey, string> = {
   title: 'cg-title',
   venue: 'cg-venue',
+  listed: 'cg-listed',
   day: 'cg-day',
   starts: 'cg-starts',
   ends: 'cg-ends',
@@ -53,6 +57,8 @@ function errorText(error: FieldError): string {
       return t.errorMinSets
     case 'price':
       return t.errorPrice
+    case 'listedNeedsVenue':
+      return t.listedNeedsVenue
     default: {
       const unreachable: never = error
       return unreachable
@@ -109,6 +115,13 @@ function CreateGameForm() {
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({})
   const [submitted, setSubmitted] = useState(false)
   const create = useMutation(createGame)
+  const loadVenues = useCallback(
+    (signal: AbortSignal) => listVenues(signal),
+    [],
+  )
+  const venues = useAsync(loadVenues)
+  // The list is optional: while it loads, when it is empty or when it fails, only "Other venue" is offered.
+  const venueList = venues.status === 'success' ? venues.data.venues : []
 
   const errors: FieldErrors = validate(values)
   const shown = (key: FieldKey): FieldError | undefined =>
@@ -191,19 +204,14 @@ function CreateGameForm() {
           <FieldMessage id="cg-title-error" error={shown('title')} />
         </div>
 
-        <div>
-          <TextField
-            id="cg-venue"
-            label={t.venueLabel}
-            value={values.venue}
-            autoComplete="off"
-            aria-invalid={shown('venue') ? true : undefined}
-            aria-describedby={describe('venue')}
-            onChange={(e) => set('venue', e.target.value)}
-            onBlur={() => blur('venue')}
-          />
-          <FieldMessage id="cg-venue-error" error={shown('venue')} />
-        </div>
+        <VenueFields
+          values={values}
+          venues={venueList}
+          error={shown('venue')}
+          describe={describe}
+          set={set}
+          onBlur={() => blur('venue')}
+        />
 
         <div>
           <TextField
@@ -498,4 +506,93 @@ function SubmitResult({
       return unreachable
     }
   }
+}
+
+// Venue picker (venues grouped by area) with "Other venue" that keeps the free-text field, plus the Show in Discovery
+// checkbox, enabled only with a venue from the list (Game list with filters, design section 7).
+function VenueFields({
+  values,
+  venues,
+  error,
+  describe,
+  set,
+  onBlur,
+}: {
+  values: FormValues
+  venues: Venue[]
+  error?: FieldError
+  describe: (key: FieldKey, extra?: string) => string | undefined
+  set: <K extends keyof FormValues>(key: K, value: FormValues[K]) => void
+  onBlur: () => void
+}) {
+  const fromList = values.venueId !== ''
+  const areas = [...new Set(venues.map((v) => v.area))].sort()
+  const choose = (venueId: string) => {
+    set('venueId', venueId)
+    if (venueId === '') set('listed', false)
+  }
+  return (
+    <>
+      {venues.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="cg-venueId" className="text-sm font-bold">
+            {t.venueFromList}
+          </label>
+          <select
+            id="cg-venueId"
+            value={values.venueId}
+            onChange={(e) => choose(e.target.value)}
+            className="min-h-12 w-full rounded-xl border-2 border-ink/55 bg-surface px-3 text-base text-ink focus-visible:border-action focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-action/40"
+          >
+            {areas.map((area) => (
+              <optgroup key={area} label={area}>
+                {venues
+                  .filter((v) => v.area === area)
+                  .map((v) => (
+                    <option key={v.venueId} value={v.venueId}>
+                      {v.name}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
+            <option value="">{t.otherVenue}</option>
+          </select>
+        </div>
+      )}
+
+      {!fromList && (
+        <div>
+          <TextField
+            id="cg-venue"
+            label={t.venueLabel}
+            value={values.venue}
+            autoComplete="off"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describe('venue')}
+            onChange={(e) => set('venue', e.target.value)}
+            onBlur={onBlur}
+          />
+          <FieldMessage id="cg-venue-error" error={error} />
+        </div>
+      )}
+
+      <div>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base font-bold">
+          <input
+            id="cg-listed"
+            type="checkbox"
+            checked={values.listed}
+            disabled={!fromList}
+            aria-describedby="cg-listed-help"
+            onChange={(e) => set('listed', e.target.checked)}
+            className="h-5 w-5 shrink-0 accent-action focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-action disabled:cursor-not-allowed"
+          />
+          {t.listed}
+        </label>
+        <p id="cg-listed-help" className="mt-1 text-sm text-subtle">
+          {fromList ? t.listedHint : t.listedNeedsVenue}
+        </p>
+      </div>
+    </>
+  )
 }

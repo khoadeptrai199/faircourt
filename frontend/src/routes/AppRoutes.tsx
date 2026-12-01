@@ -4,6 +4,7 @@ import EmptyState from '../components/EmptyState'
 import Logo from '../components/Logo'
 import { copy } from '../copy/en'
 import CreateGamePage from '../features/create-game/CreateGamePage'
+import FindGamePage from '../features/discovery/FindGamePage'
 import HomePage from '../features/home/HomePage'
 import HostBoardPage from '../features/host-board/HostBoardPage'
 import JoinPage from '../features/join/JoinPage'
@@ -19,6 +20,7 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
+      <Route path="/games" element={<FindGamePage />} />
       <Route path="/g/:publicCode" element={<PublicGamePage />} />
       <Route path="/g/:publicCode/join" element={<JoinPage />} />
       <Route path="/my/games/:gameId" element={<MyGamePage />} />

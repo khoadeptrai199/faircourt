@@ -17,7 +17,7 @@ Naming (owner decision 2026-11-18): the blueprint's "session" (the play event) i
 ## Endpoints
 
 Status = what exists in this repository today (not what the blueprint promises).
-Right now only `GET /actuator/health`, `GET /api/v1/auth/csrf`, `GET /api/v1/public/games/{publicCode}`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/me`, `POST /api/v1/auth/password/forgot`, `POST /api/v1/auth/password/reset`, `POST /api/v1/public/games/{publicCode}/guests`, `POST /api/v1/games/{gameId}/join`, `GET /api/v1/games/{gameId}/me`, `POST /api/v1/games/{gameId}/me/feedback`, `GET /api/v1/host/games/{gameId}/board`, `GET /api/v1/host/games`, `PATCH /api/v1/host/games/{gameId}/attendance/{attendanceId}`, `POST /api/v1/host/games/{gameId}/suggestions`, `POST /api/v1/host/games/{gameId}/matches`, `POST /api/v1/host/games/{gameId}/assessments` and `POST /api/v1/games` are reachable; every other route is denied (anonymous → `401 UNAUTHENTICATED`, so unknown routes are not revealed).
+Right now only `GET /actuator/health`, `GET /api/v1/auth/csrf`, `GET /api/v1/public/games/{publicCode}`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/me`, `POST /api/v1/auth/password/forgot`, `POST /api/v1/auth/password/reset`, `POST /api/v1/public/games/{publicCode}/guests`, `POST /api/v1/games/{gameId}/join`, `GET /api/v1/games/{gameId}/me`, `POST /api/v1/games/{gameId}/me/feedback`, `GET /api/v1/host/games/{gameId}/board`, `GET /api/v1/host/games`, `PATCH /api/v1/host/games/{gameId}/attendance/{attendanceId}`, `POST /api/v1/host/games/{gameId}/suggestions`, `POST /api/v1/host/games/{gameId}/matches`, `POST /api/v1/host/games/{gameId}/assessments`, `POST /api/v1/games`, `GET /api/v1/public/games`, `GET /api/v1/public/venues` and `PATCH /api/v1/host/games/{gameId}/listing` are reachable; every other route is denied (anonymous → `401 UNAUTHENTICATED`, so unknown routes are not revealed).
 
 | Method and route | Caller | Contract (§13) | Status |
 |---|---|---|---|
@@ -28,7 +28,10 @@ Right now only `GET /actuator/health`, `GET /api/v1/auth/csrf`, `GET /api/v1/pub
 | `GET /me` | Signed-in account | Returns account identity. | Implemented (Account login, 2026-11-18) |
 | `POST /auth/password/forgot` | Anyone | Asks for a one-time code by email (owner-approved addition, 2026-11-18). | Implemented (Password reset, 2026-11-18) |
 | `POST /auth/password/reset` | Anyone | Code + new password (owner-approved addition, 2026-11-18). | Implemented (Password reset, 2026-11-18) |
-| `POST /games` | Signed-in account | Create a game; creator becomes host. | Implemented (Create game, 2026-11-26) |
+| `POST /games` | Signed-in account | Create a game; creator becomes host. | Implemented (Create game, 2026-11-26; optional `venueId` and `listed`, Game list 2026-12-01) |
+| `GET /public/games` | Anyone | List of games their hosts chose to show in Discovery (post-MVP, owner 2026-12-01). | Implemented, see "Discovery" below (Game list with filters, 2026-12-01) |
+| `GET /public/venues` | Anyone | Venue list (name, area, address, coordinates) for the filters and the Create game picker. | Implemented (Game list with filters, 2026-12-01) |
+| `PATCH /host/games/{gameId}/listing` | This game's host | Turn "Show in Discovery" on or off while the game is open. | Implemented (Game list with filters, 2026-12-01) |
 | `POST /public/games/{publicCode}/guests` | Visitor | Submit name/assessment; create guest `PENDING`, set private guest cookie. | Implemented, backend (Guest check-in, 2026-11-18) |
 | `POST /games/{gameId}/join` | Signed-in player | Join once with member profile; return own attendance. | Implemented (Own attendance status, 2026-11-20; row updated 2026-11-25, details in that feature's design) |
 | `GET /games/{gameId}/me` | Member or scoped guest | Own attendance state, optional own `matchNo`, `courtNo`, `matchState`; no other players. | Implemented (Own attendance status 2026-11-20; own assignment, My game 2026-11-27; `feedbackDue: null | {matchId, matchNo, courtNo}` = own last finished, unanswered match, `null` while in a match, after a cancelled match or when rating-service is down, Match-fit feedback 2026-11-30): `assignment` is `{matchNo, courtNo, matchState}` of the caller's own unreleased match (`matchState` only `PLANNED` or `ACTIVE`), else `null`; no `matchId`; `Cache-Control: no-store`. Internal `GET /internal/v1/games/{gameId}/my-attendance` answers the same shape; the gateway rebuilds it and answers `503` for any other match state or a number below 1 |
@@ -139,6 +142,22 @@ Forwarded by the gateway to playmatch-service. Gateway rule: signed-in account (
 | Request | `{"title","venue","startsAt","endsAt","courtCount","matchFormat","minSets","pricePerPerson"}`. `title` 1–120 and `venue` 1–160 characters after trim; `startsAt` / `endsAt` ISO-8601 with offset, `endsAt > startsAt`, the game has not ended yet and lasts at most 12 hours (OD-26); `courtCount` 1–4; `matchFormat` `SINGLES` or `DOUBLES`; `minSets` 1–20; `pricePerPerson` optional: `{"male":{"minVnd","maxVnd"},"female":{…}}`, each line optional, whole VND 0–10,000,000, `minVnd ≤ maxVnd`, one bound alone is used as both |
 | `201` | `{"gameId","publicCode"}`, `Location: /api/v1/host/games/{gameId}/board`, `Cache-Control: no-store`. The game starts `OPEN` |
 | Errors | `401 UNAUTHENTICATED` (not signed in, guest cookie only); `403 CSRF_TOKEN_INVALID`; `400 VALIDATION_FAILED` (any invalid field; no per-field list); `500 INTERNAL_ERROR` (no free public code after 5 tries); `503 SERVICE_UNAVAILABLE` |
+
+### Discovery: `GET /public/games`, `GET /public/venues`, `PATCH /host/games/{gameId}/listing` (implemented, 2026-12-01)
+
+Post-MVP (blueprint §1 has no public discovery in the first release; owner request 2026-12-01). The two `GET` routes are public and need no CSRF token; the `PATCH` is a `HOST` route with the identity token v2 and `X-CSRF-TOKEN`, JSON only, `Cache-Control: no-store`. All three are forwarded by the gateway to playmatch-service.
+
+| Item | Value |
+|---|---|
+| `GET /public/games` query | all optional: `date` (`YYYY-MM-DD`, a Ho Chi Minh City day from today to today + 13), `from` (`HH:mm`, needs `date`), `area` (repeatable, at most 10, each 1–60 characters), `format` (`SINGLES` \| `DOUBLES`), `maxPriceVnd` (0–10,000,000) |
+| Which games | `listed = true`, `state = OPEN`, venue from the venue list, not ended. Without `date`: ending after now and starting within 7 days. With `date`: overlapping that day and not ended (a game already running today is included); `from` = starts at or after that time. `area` = venue area in the set. `maxPriceVnd = X`: no price set, or either price line's lower bound ≤ X (a line with one bound uses it as both) |
+| `200` | `{"games":[{"publicCode","title","venue":{"name","area","address","latitude","longitude"},"startsAt","endsAt","courtCount","matchFormat","minSets","pricePerPerson"}],"more"}`; at most 100, by `startsAt`, then `publicCode`; `more = true` when more matched. No game id, host, player names, counts, bands, attendance or match data |
+| `GET /public/venues` `200` | `{"venues":[{"venueId","name","area","address","latitude","longitude"}],"areas":[…]}`; active venues by name; `areas` distinct and sorted |
+| `PATCH /host/games/{gameId}/listing` | body `{"listed":true\|false}` → `200 {"listed"}`; `401` not signed in / guest cookie only; `403 CSRF_TOKEN_INVALID`; `403 FORBIDDEN` not the host; `404 NOT_FOUND` unknown or malformed id; `409 STATE_CONFLICT` game not `OPEN` (also for `listed:false`); `400 VALIDATION_FAILED` missing body, non-JSON, or `listed:true` on a game without a venue from the list |
+| Create game | `POST /games` takes optional `venueId` (an active venue; stored `venue` text = its name; `venue` may then be omitted) and `listed` (default `false`; needs `venueId`). Unknown / inactive venue or `listed` without `venueId` → `400` |
+| Errors (`GET`) | `400 VALIDATION_FAILED` for a bad or blank parameter, a past or too-far day, `from` without `date`, more than 10 areas; `503 SERVICE_UNAVAILABLE` |
+
+The visitor's location is never sent: the browser sorts and filters by distance itself from the venue coordinates. The host board answer adds `game.listed` and `game.venueFromList` (host only).
 
 ### Host attendance change: `PATCH /host/games/{gameId}/attendance/{attendanceId}` (implemented, 2026-11-26)
 

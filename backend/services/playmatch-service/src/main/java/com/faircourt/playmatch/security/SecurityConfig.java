@@ -37,6 +37,12 @@ public class SecurityConfig {
             // (AD-15).
             auth.requestMatchers(HttpMethod.GET, "/internal/v1/games/*/matches/*/participant")
                     .permitAll();
+            // Game list and venue list (Game list design 3.1, 3.2): anyone, GET only.
+            auth.requestMatchers(HttpMethod.GET, "/api/v1/public/games").permitAll();
+            auth.requestMatchers(HttpMethod.GET, "/api/v1/public/venues").permitAll();
+            // Show in Discovery switch: same rule as the other host writes; the token is bound to method and path.
+            auth.requestMatchers(HttpMethod.PATCH, "/api/v1/host/games/*/listing")
+                    .permitAll();
             // Host board and games I host: the gateway only forwards signed-in accounts; the identity token and
             // AccessPolicy decide in the controller (401 / 403 / 404).
             auth.requestMatchers(HttpMethod.GET, "/api/v1/host/games/*/board").permitAll();

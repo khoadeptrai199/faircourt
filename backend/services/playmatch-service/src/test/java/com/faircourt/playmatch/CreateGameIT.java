@@ -375,6 +375,89 @@ class CreateGameIT {
         assertThat(gameCount()).isZero();
     }
 
+    // ---- Game list TC-12 to TC-15 ---------------------------------------------------------------------------------
+
+    private UUID insertVenue(String name, boolean active) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+				INSERT INTO venue (id, name, address, area, latitude, longitude, active)
+				VALUES (:id, :name, '1 Test Street', 'District 1', 10.776, 106.700, :active)""")
+                .param("id", id)
+                .param("name", name)
+                .param("active", active)
+                .update();
+        return id;
+    }
+
+    @Test
+    void aVenueFromTheListStoresItsNameAndIdAndAListedGameAppearsInTheList() throws Exception {
+        UUID venue = insertVenue("Venue One", true);
+        ObjectNode body = validBody();
+        body.remove("venue");
+        body.put("venueId", venue.toString());
+        body.put("listed", true);
+
+        HttpResponse<String> response = create(body);
+
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+        Map<String, Object> row = onlyRow();
+        assertThat(row.get("venue")).isEqualTo("Venue One");
+        assertThat(row.get("venue_id")).isEqualTo(venue);
+        assertThat(row.get("listed")).isEqualTo(true);
+        String code = JSON.readTree(response.body()).get("publicCode").asString();
+        HttpResponse<String> list = get("/api/v1/public/games", null);
+        assertThat(list.statusCode()).as(list.body()).isEqualTo(200);
+        assertThat(list.body()).contains(code, "Venue One");
+    }
+
+    @Test
+    void aVenueFromTheListWithoutListedIsNotListed() throws Exception {
+        UUID venue = insertVenue("Venue One", true);
+        ObjectNode body = validBody();
+        body.put("venueId", venue.toString());
+
+        HttpResponse<String> response = create(body);
+
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+        Map<String, Object> row = onlyRow();
+        assertThat(row.get("listed")).isEqualTo(false);
+        assertThat(row.get("venue_id")).isEqualTo(venue);
+        String code = JSON.readTree(response.body()).get("publicCode").asString();
+        assertThat(get("/api/v1/public/games", null).body()).doesNotContain(code);
+    }
+
+    @Test
+    void listedWithoutAVenueAnUnknownVenueAndAnInactiveVenueAre400AndWriteNoRow() throws Exception {
+        UUID inactive = insertVenue("Closed Venue", false);
+        ObjectNode listedWithoutVenue = validBody();
+        listedWithoutVenue.put("listed", true);
+        ObjectNode unknown = validBody();
+        unknown.put("venueId", UUID.randomUUID().toString());
+        ObjectNode inactiveVenue = validBody();
+        inactiveVenue.put("venueId", inactive.toString());
+        ObjectNode noVenueAtAll = validBody();
+        noVenueAtAll.remove("venue");
+
+        for (ObjectNode body : new ObjectNode[] {listedWithoutVenue, unknown, inactiveVenue, noVenueAtAll}) {
+            HttpResponse<String> response = create(body);
+
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(400);
+            assertThat(response.body()).contains("\"code\":\"VALIDATION_FAILED\"");
+        }
+        assertThat(gameCount()).isZero();
+    }
+
+    @Test
+    void anOldBodyWithAFreeTextVenueStillWorksAndIsNotListed() throws Exception {
+        HttpResponse<String> response = create(validBody());
+
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+        Map<String, Object> row = onlyRow();
+        assertThat(row.get("venue")).isEqualTo("Lan Anh Club, District 10");
+        assertThat(row.get("venue_id")).isNull();
+        assertThat(row.get("listed")).isEqualTo(false);
+    }
+
     // ---- TC-13, TC-14 -------------------------------------------------------------------------------------------
 
     private void insertGameWithCode(String code) {

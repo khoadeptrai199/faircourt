@@ -48,7 +48,7 @@ Last updated: 2026-12-01
 | F15 | End-to-end smoke test + acceptance check | S06 | DONE | F13 | — | [README](sprint06-acceptance/e2e-smoke-test/README.md) · [design](sprint06-acceptance/e2e-smoke-test/design.md) · [implement](sprint06-acceptance/e2e-smoke-test/implement.md) · [review](sprint06-acceptance/e2e-smoke-test/review.md) |
 | F16 | Responsive + accessibility polish | S06 | DONE | F12 | — | [README](sprint06-acceptance/responsive-a11y-polish/README.md) · [design](sprint06-acceptance/responsive-a11y-polish/design.md) · [implement](sprint06-acceptance/responsive-a11y-polish/implement.md) · [review](sprint06-acceptance/responsive-a11y-polish/review.md) |
 | F17 | CI pipeline | S06 | DONE | F01 | — | [README](sprint06-acceptance/ci-pipeline/README.md) · [design](sprint06-acceptance/ci-pipeline/design.md) · [implement](sprint06-acceptance/ci-pipeline/implement.md) |
-| F22 | Game list with filters | S07 | APPROVED | F03, F06, F08 | Owner: Gate 2 (plan + test cases) | [README](sprint07-discovery/game-list/README.md) · [design](sprint07-discovery/game-list/design.md) · [implement](sprint07-discovery/game-list/implement.md) |
+| F22 | Game list with filters | S07 | IN_REVIEW | F03, F06, F08 | Owner: Gate 3 (review.md points) | [README](sprint07-discovery/game-list/README.md) · [design](sprint07-discovery/game-list/design.md) · [implement](sprint07-discovery/game-list/implement.md) · [review](sprint07-discovery/game-list/review.md) |
 | F23 | Game map | S07 | BACKLOG | F22 | F22 done, then design | [README](sprint07-discovery/game-map/README.md) |
 
 Open decisions (OD-xx) are listed with options and a recommendation in [ROADMAP.md §5](ROADMAP.md#5-open-decisions).

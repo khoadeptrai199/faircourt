@@ -79,14 +79,15 @@ public class GatewaySecurityConfig {
                 // Ends a login after the absolute time; runs before the session's security context is read.
                 .addFilterBefore(
                         new AbsoluteSessionTimeoutFilter(clock, absoluteTimeout), SecurityContextHolderFilter.class)
-                // The anonymous login and password reset requests have a small body limit, checked before anything is
-                // parsed.
+                // The anonymous login, password reset and guest check-in requests and the host listing request have a
+                // small body limit, checked before anything is parsed.
                 .addFilterBefore(
                         new RequestBodyLimitFilter(
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/password/forgot",
                                 "/api/v1/auth/password/reset",
-                                "/api/v1/public/games/*/guests"),
+                                "/api/v1/public/games/*/guests",
+                                "/api/v1/host/games/*/listing"),
                         CsrfFilter.class)
                 // After a password change the account's sessions end: asked of auth-service at most once per interval.
                 .addFilterAfter(

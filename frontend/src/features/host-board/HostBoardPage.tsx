@@ -237,6 +237,7 @@ export default function HostBoardPage() {
                   <Board
                     board={board.data}
                     onRefresh={refresh}
+                    onListingChanged={refreshBoard}
                     change={change}
                     matchChange={matchChange}
                     assess={assess}
@@ -318,6 +319,7 @@ function Forbidden() {
 function Board({
   board,
   onRefresh,
+  onListingChanged,
   change,
   matchChange,
   assess,
@@ -335,6 +337,7 @@ function Board({
 }: {
   board: HostBoard
   onRefresh: () => void
+  onListingChanged: () => void
   change: MutationState<unknown>
   matchChange: MutationState<unknown>
   assess: MutationState<unknown>
@@ -395,7 +398,7 @@ function Board({
           {t.refresh}
         </Button>
       </div>
-      <GameStrip game={game} />
+      <GameStrip game={game} onListingChanged={onListingChanged} />
       {(() => {
         switch (change.status) {
           case 'conflict':

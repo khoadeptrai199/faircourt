@@ -448,6 +448,72 @@ class GatewayAccessMatrixIT extends GuestTestBase {
         assertThat(response.headers().allValues("Set-Cookie")).isEmpty();
     }
 
+    /** Game list TC-20: the list, the one-game page and the venue list are separate public routes. */
+    @Test
+    void gameListVenueListAndOneGamePageAreForwardedToPlaymatchForAnonymousGet() throws Exception {
+        HttpResponse<String> list = get("/api/v1/public/games?date=2026-12-01&area=District%201");
+        HttpResponse<String> one = get("/api/v1/public/games/FRI7Q2K9");
+        HttpResponse<String> venues = get("/api/v1/public/venues");
+
+        assertThat(list.statusCode()).isEqualTo(200);
+        assertThat(one.statusCode()).isEqualTo(200);
+        assertThat(venues.statusCode()).isEqualTo(200);
+        assertThat(STUB.received())
+                .extracting(StubService.Received::method, StubService.Received::path)
+                .containsExactly(
+                        tuple("GET", "/api/v1/public/games"),
+                        tuple("GET", "/api/v1/public/games/FRI7Q2K9"),
+                        tuple("GET", "/api/v1/public/venues"));
+        assertThat(STUB.received().getFirst().query()).isEqualTo("date=2026-12-01&area=District 1");
+        assertThat(list.headers().allValues("Set-Cookie")).isEmpty();
+        assertThat(venues.headers().allValues("Set-Cookie")).isEmpty();
+        // Write methods on the two new public paths are refused, never forwarded.
+        Map<String, String> csrfHeader = bootstrap();
+        for (String path : new String[] {"/api/v1/public/games", "/api/v1/public/venues"}) {
+            for (String method : new String[] {"POST", "PUT", "PATCH", "DELETE"}) {
+                assertThat(send(method, path, csrfHeader).statusCode())
+                        .as(method + " " + path)
+                        .isEqualTo(401);
+            }
+        }
+        assertThat(STUB.received()).hasSize(3);
+    }
+
+    /** Game list TC-20: anonymous and guest-only are 401, no CSRF is 403, an account with CSRF is forwarded once. */
+    @Test
+    void listingSwitchNeedsAnAccountAndACsrfTokenAndIsForwardedOnceWithATokenBoundToThePath() throws Exception {
+        String path = "/api/v1/host/games/" + StubService.OPEN_GAME_ID + "/listing";
+        java.util.function.Supplier<List<StubService.Received>> calls = () ->
+                STUB.received().stream().filter(r -> r.path().equals(path)).toList();
+
+        assertUnauthenticated(send("PATCH", path, bootstrap()));
+        HttpResponse<String> checkIn = checkIn(OPEN_CODE, guestJson("Mai"));
+        STUB.knownGuestToken(tokenOf(guestCookieOf(checkIn)), UUID.randomUUID().toString());
+        assertUnauthenticated(send("PATCH", path, bootstrap()));
+        assertThat(calls.get()).isEmpty();
+
+        signIn();
+        HttpResponse<String> noCsrf = send("PATCH", path, Map.of());
+        assertThat(noCsrf.statusCode()).isEqualTo(403);
+        assertThat(noCsrf.body()).contains("\"code\":\"CSRF_TOKEN_INVALID\"");
+        assertThat(calls.get()).isEmpty();
+
+        HttpResponse<String> response = send("PATCH", path, bootstrap());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(calls.get()).hasSize(1);
+        List<String> values = calls.get().getFirst().headers().get(IdentityTokenHeader.NAME);
+        assertThat(values).hasSize(1);
+        assertThat(tokens.verify(values.getFirst(), PLAYMATCH, "PATCH", path))
+                .contains(new CallerIdentity.Account(UUID.fromString(StubService.ACCOUNT_USER_ID)));
+        assertThat(tokens.verify(values.getFirst(), PLAYMATCH, "GET", path)).isEmpty();
+        assertThat(tokens.verify(values.getFirst(), "auth-service", "PATCH", path))
+                .isEmpty();
+        // Only PATCH is open on this path: a signed-in GET is refused and nothing more is forwarded.
+        assertThat(get(path).statusCode()).isEqualTo(403);
+        assertThat(calls.get()).hasSize(1);
+    }
+
     @Test
     void writesOnThePublicGamePathAreNeverForwarded() throws Exception {
         for (String method : new String[] {"POST", "PUT", "PATCH", "DELETE"}) {

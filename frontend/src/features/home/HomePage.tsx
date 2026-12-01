@@ -70,6 +70,12 @@ export default function HomePage() {
               FairCourt helps your badminton group form fair doubles matches, so
               everyone gets a good match.
             </p>
+            <Link
+              to="/games"
+              className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-surface px-4 text-base font-extrabold text-ink hover:bg-highlight focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              {copy.home.findGame}
+            </Link>
           </div>
         </section>
 

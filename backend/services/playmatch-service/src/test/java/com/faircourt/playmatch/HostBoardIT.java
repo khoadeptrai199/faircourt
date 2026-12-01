@@ -421,6 +421,8 @@ class HostBoardIT {
                         "game.state",
                         "game.matchFormat",
                         "game.minSets",
+                        "game.listed",
+                        "game.venueFromList",
                         "players",
                         "players[].attendanceId",
                         "players[].displayName",
@@ -445,6 +447,32 @@ class HostBoardIT {
         for (UUID playerId : playerIds) {
             assertThat(response.body()).doesNotContain(playerId.toString());
         }
+    }
+
+    // ---- Game list TC-19 -------------------------------------------------------------------------------------
+
+    @Test
+    void theBoardShowsWhetherTheGameIsListedAndWhetherItsVenueIsFromTheList() throws Exception {
+        UUID venue = UUID.randomUUID();
+        jdbc.sql("""
+				INSERT INTO venue (id, name, address, area, latitude, longitude)
+				VALUES (:id, 'Venue One', '1 Test Street', 'District 1', 10.776, 106.700)""").param("id", venue).update();
+        UUID listed = insertGame(host, 2, "DOUBLES", "OPEN");
+        jdbc.sql("UPDATE game SET venue_id = :venue, listed = true WHERE id = :id")
+                .param("venue", venue)
+                .param("id", listed)
+                .update();
+        UUID freeText = insertGame(host, 2, "DOUBLES", "OPEN");
+
+        JsonNode listedGame = json(board(listed.toString(), tokenFor(host, listed.toString())))
+                .get("game");
+        JsonNode freeTextGame = json(board(freeText.toString(), tokenFor(host, freeText.toString())))
+                .get("game");
+
+        assertThat(listedGame.get("listed").asBoolean()).isTrue();
+        assertThat(listedGame.get("venueFromList").asBoolean()).isTrue();
+        assertThat(freeTextGame.get("listed").asBoolean()).isFalse();
+        assertThat(freeTextGame.get("venueFromList").asBoolean()).isFalse();
     }
 
     // ---- TC-16, TC-17 ----------------------------------------------------------------------------------------

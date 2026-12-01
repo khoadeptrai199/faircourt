@@ -62,6 +62,28 @@ public record GatewayRouteTable(List<GatewayRoute> routes) {
                         "/api/v1/public/games/*",
                         RouteAccess.PUBLIC,
                         playmatchUrl),
+                // Game list and venue list (Game list design 3.1, 3.2): anyone, read-only. The exact path is distinct
+                // from "/api/v1/public/games/*" (one game).
+                new GatewayRoute(
+                        "public-games-list",
+                        Set.of(HttpMethod.GET),
+                        "/api/v1/public/games",
+                        RouteAccess.PUBLIC,
+                        playmatchUrl),
+                new GatewayRoute(
+                        "public-venues",
+                        Set.of(HttpMethod.GET),
+                        "/api/v1/public/venues",
+                        RouteAccess.PUBLIC,
+                        playmatchUrl),
+                // Show in Discovery switch (Game list design 3.4): this game's host turns the listing on or off.
+                new GatewayRoute(
+                        "host-game-listing",
+                        Set.of(HttpMethod.PATCH),
+                        "/api/v1/host/games/*/listing",
+                        RouteAccess.HOST,
+                        playmatchUrl,
+                        PLAYMATCH),
                 // Host board (blueprint section 13; Host board design 3.1, 3.2): a signed-in account; the gateway adds
                 // the identity token, playmatch-service checks that the account hosts the game.
                 new GatewayRoute(

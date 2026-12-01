@@ -113,6 +113,9 @@ export type HostBoardGame = {
   state: GameState
   matchFormat: MatchFormat
   minSets: number
+  // Game list with filters: shown in Discovery now / the venue is from the list (the switch needs it).
+  listed: boolean
+  venueFromList: boolean
 }
 
 export type HostBoardPlayer = {
@@ -197,7 +200,10 @@ export type CreateGamePriceLine = { minVnd?: number; maxVnd?: number }
 
 export type CreateGameInput = {
   title: string
-  venue: string
+  // Free-text venue; omitted when `venueId` names a venue from the list.
+  venue?: string
+  venueId?: string
+  listed?: boolean
   startsAt: string
   endsAt: string
   courtCount: number
@@ -245,4 +251,42 @@ export type ConfirmedMatch = {
   matchNo: number
   courtNo: number
   state: CourtMatchState
+}
+
+// A venue from the public list (GET /api/v1/public/venues). Coordinates are public facts about the place.
+export type Venue = {
+  venueId: string
+  name: string
+  area: string
+  address: string
+  latitude: number
+  longitude: number
+}
+
+export type VenueList = {
+  venues: Venue[]
+  areas: string[]
+}
+
+// GET /api/v1/public/games: the listed, open, not finished games (Game list with filters, design section 3.1).
+export type ListedGame = {
+  publicCode: string
+  title: string
+  venue: Omit<Venue, 'venueId'>
+  startsAt: string
+  endsAt: string
+  courtCount: number
+  matchFormat: MatchFormat
+  minSets: number
+  pricePerPerson: PricePerPerson | null
+}
+
+export type PublicGameList = {
+  games: ListedGame[]
+  more: boolean
+}
+
+// PATCH /api/v1/host/games/{gameId}/listing answer.
+export type HostListing = {
+  listed: boolean
 }

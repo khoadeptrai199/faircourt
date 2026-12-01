@@ -50,7 +50,8 @@ public class HostBoardQuery {
     @Transactional(readOnly = true)
     public Optional<Snapshot> read(UUID gameId) {
         Optional<HostBoardResponse.Game> game = jdbc.sql("""
-						SELECT id, public_code, title, venue, starts_at, ends_at, court_count, state, match_format, min_sets
+						SELECT id, public_code, title, venue, starts_at, ends_at, court_count, state, match_format, min_sets,
+						       listed, venue_id IS NOT NULL AS venue_from_list
 						FROM game
 						WHERE id = :game""")
                 .param("game", gameId)
@@ -64,7 +65,9 @@ public class HostBoardQuery {
                         rs.getInt("court_count"),
                         GameState.valueOf(rs.getString("state")),
                         MatchFormat.valueOf(rs.getString("match_format")),
-                        rs.getInt("min_sets")))
+                        rs.getInt("min_sets"),
+                        rs.getBoolean("listed"),
+                        rs.getBoolean("venue_from_list")))
                 .optional();
         if (game.isEmpty()) {
             return Optional.empty();
