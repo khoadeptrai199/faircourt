@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Sprint | S07 Discovery |
-| Status | `IN_REVIEW` |
+| Status | `DONE` |
 | Blueprint | §1 (out of the first release), §3, §13 |
 | Depends on | F22 |
-| Waiting for | Owner: Gate 3 (review, commit) |
+| Waiting for | — |
 | Suggested branch | `feature/game-map` |
 | Last updated | 2026-12-02 |
 
@@ -47,3 +47,4 @@ A visitor sees the listed games of Ho Chi Minh City as points on a map and taps 
 - 2026-12-02 — Gate 2 (plan) approved by the owner: T01–T09, TC-01…TC-20, 6 demo venues; seeder adds venues only, no listed demo games (G-1). Status `IN_PROGRESS`.
 - 2026-12-02 — Built T01–T09 on `feature/game-map`: Vitest 85/85, playmatch 217 IT, browser check 23/23, `PIPELINE OK`, E2E 12/12 ([implement.md](implement.md)). Status `IN_REVIEW`.
 - 2026-12-02 — Review ([review.md](review.md)): scope-guardian + privacy-reviewer. Fixed: map re-fit around the visitor with a distance filter (privacy, medium), AC evidence gaps. Owner decisions: shorter map on phones (one-finger drag pans the map), Leaflet credit removed, always-drawn location dot / 44 px zoom buttons / "Map" region name accepted. Reruns: browser 23/23, `PIPELINE OK`, E2E 12/12. Result `PASSED`; waiting for Gate 3.
+- 2026-12-02 — Gate 3: owner merged PR #21 and confirmed `DONE` ("merged now, mark game map done"). Status `DONE`.
