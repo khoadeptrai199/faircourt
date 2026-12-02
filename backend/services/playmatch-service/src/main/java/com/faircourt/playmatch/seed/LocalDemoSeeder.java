@@ -10,6 +10,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -29,6 +30,11 @@ import org.springframework.transaction.support.TransactionTemplate;
  * price per person men 75,000-85,000 VND / women 65,000-75,000 VND (owner 2026-11-17), and 8 READY attendance
  * rows. IDs are derived exactly as in auth-service and player-service ({@link #demoId}), so the host and player
  * references line up across schemas without shared code. Runs in one transaction.
+ *
+ * <p>Also adds six clearly fake demo venues on every start if they are missing (Game map, owner 2026-12-02), so a
+ * host can create listed games that show on the map. They are not real places: the coordinates are approximate
+ * points inside each district, not checked against a map. Real venues come from the owner in a migration (OD-27).
+ * No listed demo games are seeded (owner, Gate 2).
  */
 @Component
 @Profile("local")
@@ -47,6 +53,27 @@ public class LocalDemoSeeder implements ApplicationRunner {
     // local database seeded before the rename is recognised and not seeded a second time.
     static final UUID GAME_ID = demoId("session:1");
     static final UUID HOST_USER_ID = demoId("user:host");
+
+    static final String DEMO_VENUE_ADDRESS = "Demo address, not a real venue";
+
+    /** A clearly fake venue for the local demo; area labels are the familiar old district names (OD-28). */
+    record DemoVenue(int n, String area, double latitude, double longitude) {
+        UUID id() {
+            return demoId("venue:" + n);
+        }
+
+        String name() {
+            return "Demo venue " + n;
+        }
+    }
+
+    static final List<DemoVenue> DEMO_VENUES = List.of(
+            new DemoVenue(1, "District 1", 10.776900, 106.700900),
+            new DemoVenue(2, "District 3", 10.783000, 106.687000),
+            new DemoVenue(3, "Bình Thạnh", 10.810600, 106.709100),
+            new DemoVenue(4, "Phú Nhuận", 10.799000, 106.680000),
+            new DemoVenue(5, "Tân Bình", 10.801500, 106.652700),
+            new DemoVenue(6, "District 7", 10.734000, 106.722000));
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
@@ -78,6 +105,7 @@ public class LocalDemoSeeder implements ApplicationRunner {
 
     public SeedResult seed() {
         return tx.execute(status -> {
+            insertMissingDemoVenues();
             Optional<String> existing = jdbc.sql("SELECT public_code FROM game WHERE id = :id")
                     .param("id", GAME_ID)
                     .query(String.class)
@@ -87,6 +115,22 @@ public class LocalDemoSeeder implements ApplicationRunner {
             }
             return new SeedResult(true, insertDemoData());
         });
+    }
+
+    private void insertMissingDemoVenues() {
+        for (DemoVenue venue : DEMO_VENUES) {
+            jdbc.sql("""
+					INSERT INTO venue (id, name, address, area, latitude, longitude)
+					VALUES (:id, :name, :address, :area, :latitude, :longitude)
+					ON CONFLICT (id) DO NOTHING""")
+                    .param("id", venue.id())
+                    .param("name", venue.name())
+                    .param("address", DEMO_VENUE_ADDRESS)
+                    .param("area", venue.area())
+                    .param("latitude", venue.latitude())
+                    .param("longitude", venue.longitude())
+                    .update();
+        }
     }
 
     private String insertDemoData() {

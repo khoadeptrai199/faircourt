@@ -11,3 +11,11 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
+
+/* Game map: Leaflet's zoom buttons are 30px; touch targets must be at least 44px (blueprint section 16). */
+.leaflet-container .leaflet-bar.leaflet-control-zoom a {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  font-size: 22px;
+}

@@ -7,7 +7,7 @@ The one place to create features, track their status, and read each feature's de
 - System design: [architecture/system-design.md](architecture/system-design.md) · Decision log: [architecture/decisions.md](architecture/decisions.md)
 - Rules for agents: [.claude/rules/planning-workflow.md](../.claude/rules/planning-workflow.md), [.claude/rules/conventions.md](../.claude/rules/conventions.md)
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
 ## Sprints
 
@@ -49,7 +49,7 @@ Last updated: 2026-12-01
 | F16 | Responsive + accessibility polish | S06 | DONE | F12 | — | [README](sprint06-acceptance/responsive-a11y-polish/README.md) · [design](sprint06-acceptance/responsive-a11y-polish/design.md) · [implement](sprint06-acceptance/responsive-a11y-polish/implement.md) · [review](sprint06-acceptance/responsive-a11y-polish/review.md) |
 | F17 | CI pipeline | S06 | DONE | F01 | — | [README](sprint06-acceptance/ci-pipeline/README.md) · [design](sprint06-acceptance/ci-pipeline/design.md) · [implement](sprint06-acceptance/ci-pipeline/implement.md) |
 | F22 | Game list with filters | S07 | DONE | F03, F06, F08 | — | [README](sprint07-discovery/game-list/README.md) · [design](sprint07-discovery/game-list/design.md) · [implement](sprint07-discovery/game-list/implement.md) · [review](sprint07-discovery/game-list/review.md) |
-| F23 | Game map | S07 | BACKLOG | F22 | F22 done, then design | [README](sprint07-discovery/game-map/README.md) |
+| F23 | Game map | S07 | IN_REVIEW | F22 | Owner: Gate 3 | [README](sprint07-discovery/game-map/README.md) · [design](sprint07-discovery/game-map/design.md) · [implement](sprint07-discovery/game-map/implement.md) · [review](sprint07-discovery/game-map/review.md) |
 
 Open decisions (OD-xx) are listed with options and a recommendation in [ROADMAP.md §5](ROADMAP.md#5-open-decisions).
 
