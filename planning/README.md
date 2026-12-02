@@ -20,7 +20,7 @@ Last updated: 2026-12-02
 | [S04 Match loop](sprint04-match-loop/SPRINT.md) | Suggest, swap, confirm, start, finish, cancel | §17 step 3 gate | DONE |
 | [S05 Player loop](sprint05-player-loop/SPRINT.md) | My game, polling, feedback, host assessment | §17 step 4 gate | DONE |
 | [S06 Acceptance](sprint06-acceptance/SPRINT.md) | E2E smoke, responsive/a11y polish, CI | §0 demo + §17 checklist | DONE |
-| [S07 Discovery](sprint07-discovery/SPRINT.md) | Find games without a link: list with filters, then map (post-MVP, owner 2026-12-01) | feature ACs + only host-listed games, public fields only | ACTIVE |
+| [S07 Discovery](sprint07-discovery/SPRINT.md) | Find games without a link: list with filters, then map (post-MVP, owner 2026-12-01) | feature ACs + only host-listed games, public fields only | DONE |
 
 ## Features
 
