@@ -2,6 +2,10 @@
 # Same Docker Compose commands as scripts/precommit.sh, so the pinned versions (Dockerfiles, compose.yaml) are the
 # same as on the owner's machines. Check only: nothing is formatted, deployed or published. No secrets are used:
 # the run copies .env.example (development-only values, already public in the repository).
+# Docker layer cache (CI dependency cache feature, owner approved 2026-12-02): the backend and frontend images keep their
+# layers in the GitHub Actions cache through the CI-only compose.ci.yaml, so Maven / npm dependencies are downloaded
+# only when a pom.xml / package-lock.json changes (Maven Central answered 429 on 2026-12-02). The two extra actions give
+# the build a buildx builder that can use that cache and the cache token; both are pinned by commit SHA.
 name: CI
 
 # Push only on main + every pull request: a branch with an open PR runs once per push, not twice (owner 2026-12-01).
@@ -26,8 +30,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Development .env
         run: cp .env.example .env
+      - name: Expose the GitHub Actions cache token to the Docker build
+        uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+      - name: Buildx builder that can use the GitHub Actions cache
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Docker Compose and Buildx versions (gha cache needs Compose >= 2.33.1, Buildx >= 0.21.0)
+        run: docker compose version && docker buildx version
       - name: mvn clean verify in the backend-test container (database faircourt_test)
-        run: docker compose --profile test run --rm --build backend-test mvn -B clean verify
+        run: docker compose -f compose.yaml -f compose.ci.yaml --progress plain --profile test run --rm --build backend-test mvn -B clean verify
 
   frontend:
     name: Frontend format check, unit tests, typecheck and build
@@ -37,8 +47,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Development .env
         run: cp .env.example .env
+      - name: Expose the GitHub Actions cache token to the Docker build
+        uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+      - name: Buildx builder that can use the GitHub Actions cache
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Docker Compose and Buildx versions (gha cache needs Compose >= 2.33.1, Buildx >= 0.21.0)
+        run: docker compose version && docker buildx version
       - name: format:check, Vitest, tsc and vite build in the frontend container
-        run: docker compose run --rm --build --no-deps frontend sh -c "npm run format:check && npm test && npm run build"
+        run: docker compose -f compose.yaml -f compose.ci.yaml --progress plain run --rm --build --no-deps frontend sh -c "npm run format:check && npm test && npm run build"
 
   guards:
     name: No forbidden files, no applied migration changed

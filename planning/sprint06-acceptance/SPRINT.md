@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | `DONE` |
+| Status | `ACTIVE` |
 | Goal | The §0 end-to-end demonstration passes with evidence, the UI works from 320px to desktop, and CI runs the tests |
 | Gate | §0 "Required end-to-end demonstration" steps 1–6 and every line of the §17 "Scope acceptance checklist" `PASS` with evidence |
 | Blueprint | §0, §6, §7, §16, §17 |
@@ -15,6 +15,7 @@
 | F15 | [End-to-end smoke test + acceptance check](e2e-smoke-test/README.md) | `DONE` |
 | F16 | [Responsive + accessibility polish](responsive-a11y-polish/README.md) | `DONE` |
 | F17 | [CI pipeline](ci-pipeline/README.md) | `DONE` |
+| F24 | [CI dependency cache](ci-dependency-cache/README.md) | `IN_PROGRESS` |
 
 ## Demo at sprint end
 
@@ -32,3 +33,4 @@ Run `/acceptance-check all` and walk the §0 six steps in two browsers (host + p
 ## Notes and retro
 
 - 2026-12-01 — Owner accepted skipping the two-minute demo (§17 line 9 stays `NOT VERIFIED`) and closed S06 ("chấp nhận bỏ qua demo, đóng S06"). All MVP sprints (S00–S06) are `DONE`.
+- 2026-12-02 — Reopened (`ACTIVE`): owner added F24 CI dependency cache to S06 after a CI 429 rate-limit failure from Maven Central. Gate evidence above stays valid; S06 closes again when F24 is `DONE`.

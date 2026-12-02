@@ -19,7 +19,7 @@ Last updated: 2026-12-02
 | [S03 Host board](sprint03-host-board/SPRINT.md) | Host board, approve/rest/leave, create game | Host sees full board; other account 403 | DONE |
 | [S04 Match loop](sprint04-match-loop/SPRINT.md) | Suggest, swap, confirm, start, finish, cancel | §17 step 3 gate | DONE |
 | [S05 Player loop](sprint05-player-loop/SPRINT.md) | My game, polling, feedback, host assessment | §17 step 4 gate | DONE |
-| [S06 Acceptance](sprint06-acceptance/SPRINT.md) | E2E smoke, responsive/a11y polish, CI | §0 demo + §17 checklist | DONE |
+| [S06 Acceptance](sprint06-acceptance/SPRINT.md) | E2E smoke, responsive/a11y polish, CI | §0 demo + §17 checklist | ACTIVE |
 | [S07 Discovery](sprint07-discovery/SPRINT.md) | Find games without a link: list with filters, then map (post-MVP, owner 2026-12-01) | feature ACs + only host-listed games, public fields only | DONE |
 
 ## Features
@@ -50,6 +50,7 @@ Last updated: 2026-12-02
 | F17 | CI pipeline | S06 | DONE | F01 | — | [README](sprint06-acceptance/ci-pipeline/README.md) · [design](sprint06-acceptance/ci-pipeline/design.md) · [implement](sprint06-acceptance/ci-pipeline/implement.md) |
 | F22 | Game list with filters | S07 | DONE | F03, F06, F08 | — | [README](sprint07-discovery/game-list/README.md) · [design](sprint07-discovery/game-list/design.md) · [implement](sprint07-discovery/game-list/implement.md) · [review](sprint07-discovery/game-list/review.md) |
 | F23 | Game map | S07 | DONE | F22 | — | [README](sprint07-discovery/game-map/README.md) · [design](sprint07-discovery/game-map/design.md) · [implement](sprint07-discovery/game-map/implement.md) · [review](sprint07-discovery/game-map/review.md) |
+| F24 | CI dependency cache | S06 | IN_PROGRESS | F17 | — | [README](sprint06-acceptance/ci-dependency-cache/README.md) · [design](sprint06-acceptance/ci-dependency-cache/design.md) · [implement](sprint06-acceptance/ci-dependency-cache/implement.md) |
 
 Open decisions (OD-xx) are listed with options and a recommendation in [ROADMAP.md §5](ROADMAP.md#5-open-decisions).
 
