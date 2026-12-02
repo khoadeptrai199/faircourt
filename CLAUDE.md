@@ -80,6 +80,8 @@ FairCourt is a responsive web app that helps badminton groups (a host who rents 
 
 - 2026-12-02 — **Game map design approved (Gate 1).** New frontend package `leaflet` 1.9.4 (+ dev `@types/leaflet` 1.9.23), used directly, no react-leaflet (OD-30). Map tiles from OpenStreetMap standard tiles (`tile.openstreetmap.org`, attribution visible, light use, no prefetch): the first third-party request from the browser (OD-31). Tile images send origin-only Referer; the app keeps `no-referrer`. **Pre-deployment gate** adds: move to a tile provider whose terms allow public use, or own tiles. Map never jumps to the visitor's location. Demo venues: clearly fake "Demo venue" rows at approximate Ho Chi Minh City points, local demo seeder only (owner asked Claude to create the values). Details: `planning/sprint07-discovery/game-map/design.md`.
 
+- 2026-12-02 — **CI dependency cache design approved (Gate 1)** after a Maven Central 429 failure in CI. CI jobs build images with a Docker layer cache in the GitHub Actions cache (`type=gha`) through a CI-only `compose.ci.yaml`; two new CI actions approved: `docker/setup-buildx-action` v4.4.1 and `crazy-max/ghaction-github-runtime` v4.0.0, pinned by commit SHA. `compose.yaml`, Dockerfiles and local runs unchanged. Details: `planning/sprint06-acceptance/ci-dependency-cache/design.md`.
+
 ## Unrelated existing files
 
 `README.md` is the project README. It is an empty file by owner request since 2026-11-17 (see "Owner decisions"); do not fill it unasked. (`nana/tesst.txt` was deleted by the owner on 2026-11-17.)

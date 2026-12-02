@@ -1,0 +1,19 @@
+# CI-only override (CI dependency cache feature, owner approved 2026-12-02). Used only by .github/workflows/ci.yml:
+#   docker compose -f compose.yaml -f compose.ci.yaml ...
+# Never add it to COMPOSE_FILE on a development machine: the gha cache works only inside a GitHub Actions workflow.
+# Keeps the image layers (Maven dependencies, npm ci) in the GitHub Actions cache, so a run without a pom.xml /
+# package-lock.json change does not download them from Maven Central / npm again (429 rate limit, 2026-12-02).
+# Note: Compose ignores an unusable cache setting without failing the build, so check the run log for CACHED.
+services:
+  backend-test:
+    build:
+      cache_from:
+        - type=gha,scope=backend-test
+      cache_to:
+        - type=gha,scope=backend-test,mode=min
+  frontend:
+    build:
+      cache_from:
+        - type=gha,scope=frontend
+      cache_to:
+        - type=gha,scope=frontend,mode=min
