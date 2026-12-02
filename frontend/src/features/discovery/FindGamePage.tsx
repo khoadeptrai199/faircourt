@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { listGames, listVenues } from '../../api/discovery'
 import ErrorBanner from '../../components/ErrorBanner'
@@ -8,6 +8,9 @@ import { useAsync } from '../../hooks/useAsync'
 import type { Point } from '../../lib/distance'
 import FilterPanel, { type LocationState } from './FilterPanel'
 import GameCard from './GameCard'
+import { groupByVenue } from './mapGroups'
+import VenueGames from './VenueGames'
+import ViewSwitch from './ViewSwitch'
 import {
   applyDistance,
   emptyFilter,
@@ -16,11 +19,17 @@ import {
   offeredAreas,
   toGameQuery,
   type Filter,
+  type ListedGameView,
+  type View,
 } from './filters'
 
 const t = copy.discovery
 
-// /games: listed, open games with filters in the URL (design section 7). Distance is computed here from the
+// The map (and Leaflet) loads only when the visitor opens the map view, so the list stays light.
+const GameMap = lazy(() => import('./GameMap'))
+
+// /games: listed, open games with filters in the URL (design section 7), as a list or a map (Game map design
+// section 7: same answer, same filters; switching the view fetches nothing). Distance is computed here from the
 // venue coordinates; the visitor's position stays in this component's state only (not sent, not in the URL, not stored).
 export default function FindGamePage() {
   const [params, setParams] = useSearchParams()
@@ -28,6 +37,7 @@ export default function FindGamePage() {
   const [here, setHere] = useState<Point | null>(null)
   const [location, setLocation] = useState<LocationState>('off')
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
 
   const loadVenues = useCallback(
     (signal: AbortSignal) => listVenues(signal),
@@ -50,8 +60,31 @@ export default function FindGamePage() {
   )
   const games = useAsync(load, (list) => list.games.length === 0)
 
+  const views: ListedGameView[] = useMemo(
+    () =>
+      games.status === 'success'
+        ? applyDistance(games.data.games, here, filter.maxKm)
+        : [],
+    [games, here, filter.maxKm],
+  )
+  const groups = useMemo(() => groupByVenue(views), [views])
+  // The map view fits these: every venue of the server answer, never filtered or sorted by the visitor's position.
+  const fitGroups = useMemo(
+    () =>
+      groupByVenue(
+        games.status === 'success'
+          ? games.data.games.map((game) => ({ game, km: null }))
+          : [],
+      ),
+    [games],
+  )
+  const selected = groups.find((g) => g.key === selectedKey) ?? null
+
   const change = (next: Filter) => setParams(filterToParams(next))
-  const clear = () => setParams(filterToParams(emptyFilter()))
+  // Clearing the filters keeps the list or map the visitor is looking at.
+  const clear = () =>
+    setParams(filterToParams({ ...emptyFilter(), view: filter.view }))
+  const changeView = (view: View) => change({ ...filter, view })
 
   const useLocation = () => {
     if (!('geolocation' in navigator)) {
@@ -111,7 +144,8 @@ export default function FindGamePage() {
             </div>
           </aside>
 
-          <section className="min-w-0 flex-1">
+          <section className="flex min-w-0 flex-1 flex-col gap-4">
+            <ViewSwitch view={filter.view} onChange={changeView} />
             {(() => {
               switch (games.status) {
                 case 'loading':
@@ -121,14 +155,51 @@ export default function FindGamePage() {
                     </p>
                   )
                 case 'empty':
-                  return <NoGames onClear={clear} />
                 case 'success': {
-                  const views = applyDistance(
-                    games.data.games,
-                    here,
-                    filter.maxKm,
-                  )
-                  if (views.length === 0) return <NoGames onClear={clear} />
+                  if (filter.view === 'map') {
+                    return (
+                      <div>
+                        <p className="mb-3 text-base text-muted">
+                          {t.mapHint}
+                          <span className="sr-only"> {t.mapA11y}</span>
+                        </p>
+                        <Suspense
+                          fallback={
+                            <p role="status" className="text-base">
+                              {copy.common.loading}
+                            </p>
+                          }
+                        >
+                          <GameMap
+                            groups={groups}
+                            fitGroups={fitGroups}
+                            here={here}
+                            selectedKey={selected?.key ?? null}
+                            onSelect={setSelectedKey}
+                          />
+                        </Suspense>
+                        {selected && (
+                          <VenueGames
+                            group={selected}
+                            onClose={() => setSelectedKey(null)}
+                          />
+                        )}
+                        {views.length === 0 && (
+                          <div className="mt-4">
+                            <NoGames onClear={clear} />
+                          </div>
+                        )}
+                        {games.status === 'success' && games.data.more && (
+                          <p role="status" className="mt-4 text-base font-bold">
+                            {t.more}
+                          </p>
+                        )}
+                      </div>
+                    )
+                  }
+                  if (games.status === 'empty' || views.length === 0) {
+                    return <NoGames onClear={clear} />
+                  }
                   return (
                     <>
                       <ul className="grid gap-3 md:grid-cols-2 md:gap-4">

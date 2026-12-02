@@ -27,10 +27,12 @@ Next free migration number: auth `V4`, player `V3`, playmatch `V4` (V3 `venue_an
 |---|---|
 | `api/` | `client.ts` (only `fetch` caller), `errors.ts`, `types.ts`, `account.ts`, `games.ts`, `host.ts`, `passwordReset.ts` |
 | `features/` | `create-game/`, `home/`, `host-board/`, `join/`, `login/`, `my-game/`, `password-reset/`, `public-game/` |
-| `routes/` | route table: `/`, `/g/:publicCode`, `/g/:publicCode/join`, `/my/games/:gameId`, `/host/games/new`, `/host/games/:gameId`, `/games` (Find a game, 2026-12-01), `/login`, `/forgot-password`, `/reset-password`, `*` |
+| `routes/` | route table: `/`, `/g/:publicCode`, `/g/:publicCode/join`, `/my/games/:gameId`, `/host/games/new`, `/host/games/:gameId`, `/games` (Find a game, 2026-12-01; `?view=map` = Game map 2026-12-02), `/login`, `/forgot-password`, `/reset-password`, `*` |
 | `components/`, `hooks/`, `lib/`, `copy/en.ts`, `styles/` | shared UI, `useAsync`/`useMutation`, helpers, all copy, tokens |
 
 Frontend unit tests: Vitest 5.1.0 (`npm test` = `vitest run`, no config file, finds `src/**/*.test.ts`; first test `features/match-review/lineup.test.ts`, Match confirm 2026-11-26; `features/my-game/myCard.test.ts`, My game 2026-11-27; `features/my-game/feedback.test.ts`, Match-fit feedback 2026-11-30; `features/host-board/assess.test.ts`, Host skill assessment 2026-11-30). Hooks: `useAsync` (`reload`, `refresh` without loading), `useMutation`, `usePolling` (My game 2026-11-27), `useAccount`.
+
+Map (Game map 2026-12-02): `leaflet` 1.9.4 (+ dev `@types/leaflet` 1.9.23), imported only by `features/discovery/GameMap.tsx`, which `FindGamePage` loads lazily (own chunk). OpenStreetMap standard tiles; tile images use `referrerPolicy: strict-origin-when-cross-origin`; the app keeps `<meta name="referrer" content="no-referrer">`. Zoom buttons enlarged to 44px in `styles/globals.css`.
 
 ## Validators
 

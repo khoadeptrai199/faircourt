@@ -41,6 +41,7 @@ describe('filters in the URL', () => {
       format: 'SINGLES',
       maxPriceVnd: 75_000,
       maxKm: 5,
+      view: 'map',
     }
 
     const back = filterFromParams(
@@ -129,5 +130,41 @@ describe('vietnamDay', () => {
 
     expect(vietnamDay(0, now)).toBe('2026-12-02')
     expect(vietnamDay(1, now)).toBe('2026-12-03')
+  })
+})
+
+describe('list or map view in the URL (Game map)', () => {
+  it('reads the map view next to the other filters', () => {
+    const filter = filterFromParams(
+      new URLSearchParams('view=map&format=DOUBLES'),
+    )
+
+    expect(filter.view).toBe('map')
+    expect(filter.format).toBe('DOUBLES')
+  })
+
+  it('falls back to the list without a view or with an unknown one', () => {
+    expect(filterFromParams(new URLSearchParams('')).view).toBe('list')
+    expect(filterFromParams(new URLSearchParams('view=globe')).view).toBe(
+      'list',
+    )
+  })
+
+  it('writes only the map view; the list is the default', () => {
+    expect(filterToParams({ ...emptyFilter(), view: 'list' }).has('view')).toBe(
+      false,
+    )
+    expect(filterToParams({ ...emptyFilter(), view: 'map' }).get('view')).toBe(
+      'map',
+    )
+  })
+
+  it('never sends the view to the server', () => {
+    const filter: Filter = { ...emptyFilter(), format: 'SINGLES' }
+
+    expect(toGameQuery({ ...filter, view: 'map' })).toEqual(
+      toGameQuery({ ...filter, view: 'list' }),
+    )
+    expect('view' in toGameQuery({ ...filter, view: 'map' })).toBe(false)
   })
 })

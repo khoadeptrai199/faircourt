@@ -97,6 +97,55 @@ class PlaymatchSchemaIT {
     }
 
     @Test
+    void seedAddsTheSixClearlyFakeDemoVenuesOnce() {
+        seeder().seed();
+        seeder().seed();
+
+        assertThat(count("venue")).isEqualTo(6);
+        assertThat(jdbc.sql("SELECT id FROM venue ORDER BY name")
+                        .query(UUID.class)
+                        .list())
+                .containsExactly(
+                        demoId("venue:1"),
+                        demoId("venue:2"),
+                        demoId("venue:3"),
+                        demoId("venue:4"),
+                        demoId("venue:5"),
+                        demoId("venue:6"));
+        assertThat(jdbc.sql("SELECT name FROM venue ORDER BY name")
+                        .query(String.class)
+                        .list())
+                .containsExactly(
+                        "Demo venue 1", "Demo venue 2", "Demo venue 3", "Demo venue 4", "Demo venue 5", "Demo venue 6");
+        assertThat(jdbc.sql("SELECT DISTINCT address FROM venue")
+                        .query(String.class)
+                        .list())
+                .containsExactly("Demo address, not a real venue");
+        assertThat(jdbc.sql("SELECT count(*) FROM venue WHERE active")
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(6);
+    }
+
+    @Test
+    void seedAddsMissingDemoVenuesToAnOldLocalDatabaseAndLeavesTheDemoGameUnlisted() {
+        seeder().seed();
+        jdbc.sql("DELETE FROM venue").update();
+
+        LocalDemoSeeder.SeedResult again = seeder().seed();
+
+        assertThat(again.created()).isFalse();
+        assertThat(count("venue")).isEqualTo(6);
+        assertThat(count("game")).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT listed FROM game").query(Boolean.class).single())
+                .isFalse();
+        assertThat(jdbc.sql("SELECT count(*) FROM game WHERE venue_id IS NULL")
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
+    }
+
+    @Test
     void seedCreatesOpenTwoCourtDoublesGameWithMinimumSetsAndPrice() {
         String code = seeder().seed().publicCode();
 

@@ -2,8 +2,11 @@ import type { GameQuery } from '../../api/discovery'
 import type { ListedGame, MatchFormat } from '../../api/types'
 import { distanceKm, type Point } from '../../lib/distance'
 
-// Filter state of the Find a game page (design section 7). Everything except `maxKm` goes to the server; `maxKm` and
-// the sort by distance are applied here in the browser, so the visitor's location never leaves the device.
+// Filter state of the Find a game page (design section 7). Everything except `maxKm` and `view` goes to the server;
+// `maxKm` and the sort by distance are applied here in the browser, so the visitor's location never leaves the device.
+// `view` (Game map design section 7) only picks list or map; it never changes the request.
+
+export type View = 'list' | 'map'
 
 export type Filter = {
   date: string // '' = no day (next 7 days)
@@ -12,6 +15,7 @@ export type Filter = {
   format: MatchFormat | ''
   maxPriceVnd: number | null
   maxKm: number | null
+  view: View
 }
 
 export const START_TIMES = Array.from(
@@ -33,6 +37,7 @@ export function emptyFilter(): Filter {
     format: '',
     maxPriceVnd: null,
     maxKm: null,
+    view: 'list',
   }
 }
 
@@ -62,6 +67,7 @@ export function filterFromParams(
   if (PRICE_CHOICES.includes(price)) filter.maxPriceVnd = price
   const km = Number(params.get('maxKm'))
   if (KM_CHOICES.includes(km)) filter.maxKm = km
+  if (params.get('view') === 'map') filter.view = 'map'
   return filter
 }
 
@@ -75,6 +81,8 @@ export function filterToParams(filter: Filter): URLSearchParams {
     params.set('maxPriceVnd', String(filter.maxPriceVnd))
   }
   if (filter.maxKm !== null) params.set('maxKm', String(filter.maxKm))
+  // The list is the default view and is not written.
+  if (filter.view === 'map') params.set('view', 'map')
   return params
 }
 

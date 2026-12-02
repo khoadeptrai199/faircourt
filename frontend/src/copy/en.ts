@@ -234,6 +234,17 @@ export const copy = {
     empty: 'No games match these filters.',
     clear: 'Clear filters',
     more: 'Showing the first 100 games. Narrow the filters to see more.',
+    // Game map (design section 7 copy table, approved 2026-12-02).
+    viewLabel: 'Show games as',
+    viewList: 'List',
+    viewMap: 'Map',
+    gamesAt: (n: number) => (n === 1 ? '1 game' : `${n} games`),
+    markerLabel: (venue: string, n: number) =>
+      `${venue}, ${n === 1 ? '1 game' : `${n} games`}`,
+    youAreHere: 'You are here',
+    closeVenue: 'Close',
+    mapHint: 'Tap a point to see the games at that venue.',
+    mapA11y: 'The map shows the same games as the list.',
   },
   home: {
     hostedTitle: 'Games you host',

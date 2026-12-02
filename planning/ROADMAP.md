@@ -139,6 +139,8 @@ Each decision blocks only the features listed. "Recommended" is a proposal; noth
 | OD-27 | Source of the real venue rows for Discovery (name, address, area, coordinates); Claude must not invent venues | (a) owner sends 5–15 venues with coordinates from Google Maps · (b) a few clearly fake demo venues at owner-picked points, real list later · (c) hosts add venues (needs moderation) | **DECIDED 2026-12-01: (a) + (b)** (owner) | F22 |
 | OD-28 | What is an "area" in the Discovery filter? (Vietnam removed the district level in 2025, as far as known — not verified) | (a) familiar old district names · (b) new official ward names · (c) both | **DECIDED 2026-12-01: (a)** (owner) | F22 |
 | OD-29 | Can the host turn "Show in Discovery" off / on after creating a game? | (a) yes, switch on the host board while open · (b) only at creation | **DECIDED 2026-12-01: (a)** (owner) | F22 |
+| OD-30 | Map library for the Discovery map (new npm package) | (a) Leaflet 1.9.4 used directly · (b) Leaflet + react-leaflet 5.0.0 (Hippocratic licence) · (c) MapLibre GL 6.20.0 · (d) no street map | **DECIDED 2026-12-02: (a)** Leaflet 1.9.4 used directly (owner) | F23 |
+| OD-31 | Map tile provider (the tile server sees the visitor's IP and viewed area) | (a) OpenStreetMap standard tiles, light use, attribution · (b) commercial free tier with API key · (c) own tiles | **DECIDED 2026-12-02: (a)** for local / pilot; move to (b) or (c) before a public launch (pre-deployment gate) (owner) | F23 |
 
 ## 6. Later backlog (not scheduled)
 
