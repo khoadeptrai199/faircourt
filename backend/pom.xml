@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Parent + aggregator for the FairCourt backend (F18, AD-13). Originally generated from start.spring.io
      (Spring Boot 4.1.2, Java 25) on 2026-11-09. Versions are pinned here once; modules inherit them. -->
-<!-- F24 cache test (TC-05): throw-away comment, reverted by the next commit. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
