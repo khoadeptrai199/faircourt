@@ -72,6 +72,12 @@ Only commands that were actually run, with their real result.
 | 2026-12-02 | GitHub Actions | run 2, PR #25 (`pull_request`, run 46855037535, commit `28096b0`, no pom / lock change) | PASS: all jobs green; compose step backend 191 s (run 1: 251 s), frontend 16 s (run 1: 31 s) |
 | 2026-12-02 | GitHub Actions | owner merged PR #25 (`a75300c`); push run on `main` (run 46855784054) | PASS: all jobs green; backend 151 s (first main run: 176 s), frontend 17 s (36 s) |
 | 2026-12-03 | Windows | `curl … /actions/caches?per_page=100` after run 2 and the second main run | run 2 wrote only the two index entries on `refs/pull/25/merge` and **no new layer blob**; the second main run likewise only refreshed its two indexes; the 29 blobs on `refs/heads/main` are still the ones from 09:20 UTC. So both runs took every layer, including `dependency:go-offline` and `npm ci`, from the cache of `main` |
+| 2026-12-03 | WSL | T08: commit `2638016` (one comment line in `backend/pom.xml`), push; owner opened PR #26 | PASS |
+| 2026-12-03 | GitHub Actions | run 3, PR #26 (`pull_request`, run 47014619200, commit `2638016`) | PASS: all jobs green; backend compose step 202 s, frontend 15 s |
+| 2026-12-03 | Windows | `curl … /actions/caches?per_page=100` after run 3 | run 3 wrote **11 new layer blobs, 138.6 MB** on `refs/pull/26/merge` (01:50 UTC, with the new `backend-test` index), where run 2 had written none: the pom change rebuilt the `deps` layer and the layers after it. Frontend step stayed at 15 s (no `npm ci` rebuild) (TC-05) |
+| 2026-12-03 | GitHub Actions | owner merged PR #26 before the revert (`de35a68`); push run on `main` (run 47015251106) | PASS: green. `main` now holds the throw-away comment line; `main` cache grew to 40 blobs, 593.9 MB |
+| 2026-12-03 | WSL | `git revert --no-edit 2638016` → `1c933c7`, push | PASS; `git diff a75300c -- backend/pom.xml` empty (pom equal to before the test). Needs a PR to reach `main` |
+| 2026-12-03 | Windows | GitHub API (public, unauthenticated) | 403 rate limit twice (60 requests per hour, shared office IP); waited for the reset |
 
 ## Acceptance evidence
 
