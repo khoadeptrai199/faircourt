@@ -50,7 +50,7 @@ Last updated: 2026-12-02
 | F17 | CI pipeline | S06 | DONE | F01 | — | [README](sprint06-acceptance/ci-pipeline/README.md) · [design](sprint06-acceptance/ci-pipeline/design.md) · [implement](sprint06-acceptance/ci-pipeline/implement.md) |
 | F22 | Game list with filters | S07 | DONE | F03, F06, F08 | — | [README](sprint07-discovery/game-list/README.md) · [design](sprint07-discovery/game-list/design.md) · [implement](sprint07-discovery/game-list/implement.md) · [review](sprint07-discovery/game-list/review.md) |
 | F23 | Game map | S07 | DONE | F22 | — | [README](sprint07-discovery/game-map/README.md) · [design](sprint07-discovery/game-map/design.md) · [implement](sprint07-discovery/game-map/implement.md) · [review](sprint07-discovery/game-map/review.md) |
-| F24 | CI dependency cache | S06 | IN_PROGRESS | F17 | — | [README](sprint06-acceptance/ci-dependency-cache/README.md) · [design](sprint06-acceptance/ci-dependency-cache/design.md) · [implement](sprint06-acceptance/ci-dependency-cache/implement.md) |
+| F24 | CI dependency cache | S06 | IN_REVIEW | F17 | Review, then owner (Gate 3) | [README](sprint06-acceptance/ci-dependency-cache/README.md) · [design](sprint06-acceptance/ci-dependency-cache/design.md) · [implement](sprint06-acceptance/ci-dependency-cache/implement.md) |
 
 Open decisions (OD-xx) are listed with options and a recommendation in [ROADMAP.md §5](ROADMAP.md#5-open-decisions).
 
