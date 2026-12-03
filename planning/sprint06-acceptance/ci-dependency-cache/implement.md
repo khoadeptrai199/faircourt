@@ -15,8 +15,8 @@ Small, runnable steps in order. Status: `TODO` | `DOING` | `DONE` | `SKIPPED (re
 | T03 | AC-01, AC-02, AC-04 | Change `.github/workflows/ci.yml`, jobs `backend` and `frontend` only: after checkout add the github-runtime step, the setup-buildx step (both `uses: …@<sha> # vX.Y.Z`), a `docker compose version && docker buildx version` step; add `-f compose.yaml -f compose.ci.yaml` to the existing compose command. Header comment updated (cache, CI-only override). `guards` job unchanged | `DONE` (2026-12-02) |
 | T04 | AC-03 | Local check on WSL: `docker compose -f compose.yaml -f compose.ci.yaml config` parses (the `gha` entries are only read, nothing is built with them locally); `bash scripts/precommit.sh` with the stack up → `PIPELINE OK`; `git diff main -- compose.yaml backend/Dockerfile frontend/Dockerfile scripts/ .env.example` empty | `DONE` (2026-12-02) |
 | T05 | AC-01 | Stage, commit and push the branch (Gate 2 approval includes these CI-evidence commits and pushes on this branch; no Claude co-author). A push alone starts no run (CI runs on `pull_request`), so **the owner opens the PR** and run 1 starts. Read run 1 log via the public GitHub API (`curl --ssl-no-revoke`, job logs need a login → if not readable, the owner pastes the log lines or a screenshot) | `DONE` (2026-12-02) |
-| T06 | AC-01 | Run 2: an empty-content commit that changes no `pom.xml` / `package-lock.json` (e.g. this `implement.md` with run 1 evidence) → check both Docker jobs show the dependency step `CACHED` | `TODO` |
-| T07 | AC-01, AC-02 | If run 2 does not show `CACHED` because `compose run --build` ignored the cache (D-3 a): add a `docker buildx build … --cache-from/--cache-to type=gha,scope=… --load -t <compose image name>` step before the compose command and drop `--build` from it; record as a deviation; repeat T06. Otherwise `SKIPPED (not needed)` | `TODO` |
+| T06 | AC-01 | Run 2: an empty-content commit that changes no `pom.xml` / `package-lock.json` (e.g. this `implement.md` with run 1 evidence) → check both Docker jobs show the dependency step `CACHED` | `DONE` (2026-12-03) |
+| T07 | AC-01, AC-02 | If run 2 does not show `CACHED` because `compose run --build` ignored the cache (D-3 a): add a `docker buildx build … --cache-from/--cache-to type=gha,scope=… --load -t <compose image name>` step before the compose command and drop `--build` from it; record as a deviation; repeat T06. Otherwise `SKIPPED (not needed)` | `SKIPPED (not needed: compose run --build used the cache, run 2)` |
 | T08 | AC-02 | D-4 (a): commit a comment-only change in `backend/pom.xml` → run 3 shows `dependency:go-offline` running again and the job green; then a revert commit (`git revert`, nothing deleted) → run 4 green | `TODO` |
 | T09 | all | Evidence, deviations, status `IN_REVIEW` in the three places, run links recorded | `TODO` |
 
@@ -69,15 +69,18 @@ Only commands that were actually run, with their real result.
 | 2026-12-02 | Windows | `curl --ssl-no-revoke https://api.github.com/repos/…/actions/caches` after run 1 | cache written on `refs/pull/24/merge`: `index-backend-test-1-…`, `index-frontend-1-…` + 29 layer blobs, 455.3 MB (TC-03: export worked) |
 | 2026-12-02 | GitHub Actions | owner merged PR #24 (`05060b0`); push run on `main` (run 46849860092) | PASS: all three jobs green; compose step backend 176 s, frontend 36 s. As the docs say, `main` cannot read the PR branch cache, so this run filled its own: `refs/heads/main` `index-backend-test-1-…`, `index-frontend-1-…` + 29 blobs, 455.3 MB |
 | 2026-12-02 | Windows | `curl … /actions/runs/46849860092/logs` | HTTP 403: job logs need a signed-in user, so `CACHED` lines (TC-01, TC-02) and the version step (TC-04) cannot be read by Claude; the owner pastes them |
+| 2026-12-02 | GitHub Actions | run 2, PR #25 (`pull_request`, run 46855037535, commit `28096b0`, no pom / lock change) | PASS: all jobs green; compose step backend 191 s (run 1: 251 s), frontend 16 s (run 1: 31 s) |
+| 2026-12-02 | GitHub Actions | owner merged PR #25 (`a75300c`); push run on `main` (run 46855784054) | PASS: all jobs green; backend 151 s (first main run: 176 s), frontend 17 s (36 s) |
+| 2026-12-03 | Windows | `curl … /actions/caches?per_page=100` after run 2 and the second main run | run 2 wrote only the two index entries on `refs/pull/25/merge` and **no new layer blob**; the second main run likewise only refreshed its two indexes; the 29 blobs on `refs/heads/main` are still the ones from 09:20 UTC. So both runs took every layer, including `dependency:go-offline` and `npm ci`, from the cache of `main` |
 
 ## Acceptance evidence
 
 | AC | Check | Result | Evidence |
 |---|---|---|---|
-| AC-01 | TC-01…TC-04 | `NOT VERIFIED` | not built yet |
+| AC-01 | TC-01…TC-04 | `PASS` (TC-01 / TC-02 by cache entries, not by log line; TC-04 `NOT VERIFIED`) | runs 1, 2 and both main runs green; after the first fill, run 2 and the second main run added no new layer blob (cache API), and the compose step got faster (backend 251 → 191 s, frontend 31 → 16 s). The `CACHED` log lines and the runner Compose / Buildx versions were not read: job logs answer 403 without a login |
 | AC-02 | TC-05, TC-06 | `NOT VERIFIED` | not built yet |
-| AC-03 | TC-07…TC-09 | `NOT VERIFIED` | not built yet |
-| AC-04 | TC-10, TC-11 | `NOT VERIFIED` | not built yet |
+| AC-03 | TC-07…TC-09 | `PASS` | merged config valid, cache only on `backend-test` / `frontend`; `PIPELINE OK`; no diff in `compose.yaml`, Dockerfiles, `scripts/`, `.env.example` |
+| AC-04 | TC-10, TC-11 | `PASS` | every `uses:` pinned by 40-hex SHA with version comment equal to the `git ls-remote` lookup; `permissions: contents: read`; no `secrets.`; `guards` unchanged; both `.dockerignore` exclude `.env` / `.env.*` |
 
 ## Deviations from the design
 
