@@ -17,8 +17,8 @@ Small, runnable steps in order. Status: `TODO` | `DOING` | `DONE` | `SKIPPED (re
 | T05 | AC-01 | Stage, commit and push the branch (Gate 2 approval includes these CI-evidence commits and pushes on this branch; no Claude co-author). A push alone starts no run (CI runs on `pull_request`), so **the owner opens the PR** and run 1 starts. Read run 1 log via the public GitHub API (`curl --ssl-no-revoke`, job logs need a login → if not readable, the owner pastes the log lines or a screenshot) | `DONE` (2026-12-02) |
 | T06 | AC-01 | Run 2: an empty-content commit that changes no `pom.xml` / `package-lock.json` (e.g. this `implement.md` with run 1 evidence) → check both Docker jobs show the dependency step `CACHED` | `DONE` (2026-12-03) |
 | T07 | AC-01, AC-02 | If run 2 does not show `CACHED` because `compose run --build` ignored the cache (D-3 a): add a `docker buildx build … --cache-from/--cache-to type=gha,scope=… --load -t <compose image name>` step before the compose command and drop `--build` from it; record as a deviation; repeat T06. Otherwise `SKIPPED (not needed)` | `SKIPPED (not needed: compose run --build used the cache, run 2)` |
-| T08 | AC-02 | D-4 (a): commit a comment-only change in `backend/pom.xml` → run 3 shows `dependency:go-offline` running again and the job green; then a revert commit (`git revert`, nothing deleted) → run 4 green | `TODO` |
-| T09 | all | Evidence, deviations, status `IN_REVIEW` in the three places, run links recorded | `TODO` |
+| T08 | AC-02 | D-4 (a): commit a comment-only change in `backend/pom.xml` → run 3 shows `dependency:go-offline` running again and the job green; then a revert commit (`git revert`, nothing deleted) → run 4 green | `DONE` (2026-12-03) |
+| T09 | all | Evidence, deviations, status `IN_REVIEW` in the three places, run links recorded | `DONE` (2026-12-03) |
 
 ## Test cases
 
@@ -79,22 +79,28 @@ Only commands that were actually run, with their real result.
 | 2026-12-03 | WSL | `git revert --no-edit 2638016` → `1c933c7`, push | PASS; `git diff a75300c -- backend/pom.xml` empty (pom equal to before the test). Needs a PR to reach `main` |
 | 2026-12-03 | Windows | GitHub API (public, unauthenticated) | 403 rate limit twice (60 requests per hour, shared office IP); waited for the reset |
 | 2026-12-03 | GitHub Actions | run 4, new PR (`pull_request`, run 47054482926, commit `0047199`, pom back to original) | **FAIL**: backend job, step "mvn clean verify…" exit 1 after 39 s (frontend, guards green). Log text not readable (403). Likely cause, not verified: the `main` cache index (mode=min, latest build only) pointed to the commented-pom layers, so the original `deps` layer was downloaded again and Maven Central may have answered 429 as on 2026-12-02 |
-| 2026-12-03 | WSL | this evidence commit, pushed to start a new run on the same PR (no API token to re-run a job) | see next row |
+| 2026-12-03 | WSL | commit `b831ec9` (this evidence), pushed to start a new run on the same PR (no API token to re-run a job) | PASS |
+| 2026-12-03 | GitHub Actions | run 4 retry, PR #27 (`pull_request`, run 47061268224, commit `b831ec9`) | PASS: all jobs green. Cache: 11 new layer blobs, 138.6 MB on `refs/pull/27/merge` (07:51 UTC) = the original-pom `deps` layer rebuilt and downloaded again (TC-06); the failed first attempt (07:01) wrote only the frontend index, so its backend build stopped before export |
+| 2026-12-03 | GitHub Actions | owner merged PR #27 (`521b195`, throw-away comment gone from `main`); push run on `main` (run 47061968704) | PASS: all jobs green; backend 184 s, frontend 15 s |
 
 ## Acceptance evidence
 
 | AC | Check | Result | Evidence |
 |---|---|---|---|
 | AC-01 | TC-01…TC-04 | `PASS` (TC-01 / TC-02 by cache entries, not by log line; TC-04 `NOT VERIFIED`) | runs 1, 2 and both main runs green; after the first fill, run 2 and the second main run added no new layer blob (cache API), and the compose step got faster (backend 251 → 191 s, frontend 31 → 16 s). The `CACHED` log lines and the runner Compose / Buildx versions were not read: job logs answer 403 without a login |
-| AC-02 | TC-05, TC-06 | `NOT VERIFIED` | not built yet |
+| AC-02 | TC-05, TC-06 | `PASS` | run 3 (comment in `backend/pom.xml`): 11 new layer blobs 138.6 MB, job green, frontend unchanged at 15 s; revert run (`b831ec9`): 11 new blobs again, job green. First revert attempt failed in the backend build (cause not read, logs 403; likely Maven Central 429, see Notes) |
 | AC-03 | TC-07…TC-09 | `PASS` | merged config valid, cache only on `backend-test` / `frontend`; `PIPELINE OK`; no diff in `compose.yaml`, Dockerfiles, `scripts/`, `.env.example` |
 | AC-04 | TC-10, TC-11 | `PASS` | every `uses:` pinned by 40-hex SHA with version comment equal to the `git ls-remote` lookup; `permissions: contents: read`; no `secrets.`; `guards` unchanged; both `.dockerignore` exclude `.env` / `.env.*` |
 
 ## Deviations from the design
 
+- **T07 skipped**: `docker compose run --build` used the cache, so no separate buildx step.
 - **`--progress plain`** added to both CI compose commands (internal, logging only): makes every BuildKit step, including `CACHED`, appear in the job log for TC-01 / TC-02.
 
 ## Notes
+
+- **Known limit (from run 4):** the cache only helps runs whose `pom.xml` files match a cached build. Each scope keeps only its latest build (`mode=min`), so after a pom change (or a revert) the `deps` layer is downloaded again from Maven Central and a 429 can still fail that one run; a re-run fixes it. Covering that case too would need Maven retries or a dependency cache keyed by pom, which the owner set aside on 2026-12-02 (new decision needed).
+- Main branch: the owner merged PR #26 before the revert, so `main` held the throw-away pom comment from 01:53 to 07:55 UTC (2026-12-03) until PR #27; comment only, no build effect.
 
 - CI runs only on `pull_request` and pushes to `main` (CI pipeline, owner 2026-12-01), so evidence needs an open PR for this branch; the owner opens PRs by hand.
 - Job logs on GitHub need a signed-in user; if Claude cannot read them, the owner pastes the relevant lines. A claim is recorded only from a log actually read.

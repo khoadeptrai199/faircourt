@@ -15,7 +15,7 @@
 | F15 | [End-to-end smoke test + acceptance check](e2e-smoke-test/README.md) | `DONE` |
 | F16 | [Responsive + accessibility polish](responsive-a11y-polish/README.md) | `DONE` |
 | F17 | [CI pipeline](ci-pipeline/README.md) | `DONE` |
-| F24 | [CI dependency cache](ci-dependency-cache/README.md) | `IN_PROGRESS` |
+| F24 | [CI dependency cache](ci-dependency-cache/README.md) | `IN_REVIEW` |
 
 ## Demo at sprint end
 
