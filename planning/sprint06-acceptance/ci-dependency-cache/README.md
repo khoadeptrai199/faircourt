@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Sprint | S06 Acceptance |
-| Status | `IN_REVIEW` |
+| Status | `DONE` |
 | Blueprint | §7, §17 (CI runs the backend tests and the frontend build) |
 | Depends on | F17 (CI pipeline) |
-| Waiting for | Owner (Gate 3): confirm DONE |
+| Waiting for | — |
 | Suggested branch | `feature/ci-dependency-cache` |
-| Last updated | 2026-12-03 |
+| Last updated | 2026-12-04 |
 
 Docs: [design.md](design.md) · [implement.md](implement.md) · [review.md](review.md)
 
@@ -55,3 +55,4 @@ Cause seen 2026-12-02 (PR `planning/game-map-done`, backend job): `Non-resolvabl
 | 2026-12-03 | Built T01–T09 (T07 skipped, not needed): PRs #24–#27 green; cache reused without pom change (run 2: no new layer), pom change rebuilt the deps layer (runs 3, 4); first revert run failed once (likely 429, re-run green); PIPELINE OK locally. Status IN_REVIEW | [implement.md](implement.md) |
 | 2026-12-03 | Review: scope-guardian CHANGES NEEDED (2 medium: AC-01 PASS without the design's `CACHED` log oracle; stray text on implement.md line 1), privacy-reviewer no issues (2 low). Status CHANGES_REQUESTED | [review.md](review.md) |
 | 2026-12-03 | Owner accepted the review recommendations: AC-01 PASS on the cache-API evidence (TC-04 stays NOT VERIFIED), no BuildKit image pin, `--progress plain` kept. Findings 2–5 fixed in docs. Review result PASSED. Status IN_REVIEW, waiting for Gate 3 | conversation 2026-12-03, [review.md](review.md) |
+| 2026-12-04 | Gate 3: owner merged PR #29 and confirmed DONE ("merged, mark ci dependency cache done"). Status DONE; S06 closed again | conversation 2026-12-04 |

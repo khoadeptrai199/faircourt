@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `scope-guardian` | 2026-12-03 | `git diff 0826011^ HEAD` (head `dfd6bcf`) | CHANGES NEEDED (2 medium, 4 low, 1 info) |
 | `privacy-reviewer` | 2026-12-03 | `git diff 0826011^ HEAD` + `backend/Dockerfile`, `frontend/Dockerfile`, both `.dockerignore`, `compose.yaml` blocks `backend-test` / `frontend` | NO ISSUES FOUND (2 low) |
-| Owner | 2026-12-03 | findings 1, 6, 7, 8 | Accepted all recommendations (conversation 2026-12-03) |
+| Owner | 2026-12-03 / 2026-12-04 | findings 1, 6, 7, 8; Gate 3 | Accepted all recommendations (2026-12-03); confirmed DONE after PR #29 merge (2026-12-04) |
 
 ## Findings
 
