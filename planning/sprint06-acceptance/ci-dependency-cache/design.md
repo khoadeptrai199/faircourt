@@ -92,8 +92,8 @@ None. Copy table: none.
 ## 8. Security and privacy checklist
 
 - [x] No identity, data or route change.
-- [ ] Two new third-party actions run in CI with the job's read-only token: each pinned by commit SHA (D-1).
-- [ ] The cache holds only image layers built from the public repository (dependencies + source); no secret is in the image (`.env` is not copied into the images: `backend/.dockerignore` / `frontend/.dockerignore` to be checked in the build, TC-05).
+- [x] Two new third-party actions run in CI with the job's read-only token: each pinned by commit SHA (D-1). Checked: TC-10 in implement.md.
+- [x] The cache holds only image layers built from the public repository (dependencies + source); no secret is in the image (`.env` is not copied into the images: `backend/.dockerignore` / `frontend/.dockerignore` to be checked in the build, TC-05). Checked: TC-11 in implement.md.
 - [x] Permissions stay `contents: read`; fork pull requests stay read-only (a fork run may fail to write the cache; the build still passes).
 
 ## 9. Test plan
