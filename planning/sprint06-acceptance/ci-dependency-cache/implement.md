@@ -1,8 +1,8 @@
-`DONE` (2026-12-02) |`DONE` (2026-12-02) |`DONE` (2026-12-02) |`DONE` (2026-12-02) |# F24 implementation — CI dependency cache
+# F24 implementation — CI dependency cache
 
 Design: [design.md](design.md) (`APPROVED` 2026-12-02: D-1 a, D-2 a, D-3 a, D-4 a)
 
-Branch: `feature/ci-dependency-cache` (cut from `planning/discovery-sprint-done`; rebase on `main` once that PR is merged).
+Branch: `feature/ci-dependency-cache` (cut from `planning/discovery-sprint-done`; merged into `main` through PRs #24–#27; brought up to date with `main` before each new commit).
 
 ## Tasks
 
@@ -87,7 +87,7 @@ Only commands that were actually run, with their real result.
 
 | AC | Check | Result | Evidence |
 |---|---|---|---|
-| AC-01 | TC-01…TC-04 | `PASS` (TC-01 / TC-02 by cache entries, not by log line; TC-04 `NOT VERIFIED`) | runs 1, 2 and both main runs green; after the first fill, run 2 and the second main run added no new layer blob (cache API), and the compose step got faster (backend 251 → 191 s, frontend 31 → 16 s). The `CACHED` log lines and the runner Compose / Buildx versions were not read: job logs answer 403 without a login |
+| AC-01 | TC-01…TC-04 | `PASS` (owner-accepted 2026-12-03 on indirect evidence: TC-01 / TC-02 by cache entries and step times, the `CACHED` log lines were not read; TC-04 `NOT VERIFIED`) | runs 1, 2 and both main runs green; after the first fill, run 2 and the second main run added no new layer blob (cache API), and the compose step got faster (backend 251 → 191 s, frontend 31 → 16 s). The `CACHED` log lines and the runner Compose / Buildx versions were not read: job logs answer 403 without a login |
 | AC-02 | TC-05, TC-06 | `PASS` | run 3 (comment in `backend/pom.xml`): 11 new layer blobs 138.6 MB, job green, frontend unchanged at 15 s; revert run (`b831ec9`): 11 new blobs again, job green. First revert attempt failed in the backend build (cause not read, logs 403; likely Maven Central 429, see Notes) |
 | AC-03 | TC-07…TC-09 | `PASS` | merged config valid, cache only on `backend-test` / `frontend`; `PIPELINE OK`; no diff in `compose.yaml`, Dockerfiles, `scripts/`, `.env.example` |
 | AC-04 | TC-10, TC-11 | `PASS` | every `uses:` pinned by 40-hex SHA with version comment equal to the `git ls-remote` lookup; `permissions: contents: read`; no `secrets.`; `guards` unchanged; both `.dockerignore` exclude `.env` / `.env.*` |

@@ -6,11 +6,11 @@
 | Status | `IN_REVIEW` |
 | Blueprint | §7, §17 (CI runs the backend tests and the frontend build) |
 | Depends on | F17 (CI pipeline) |
-| Waiting for | Review (scope-guardian, privacy-reviewer), then the owner (Gate 3) |
+| Waiting for | Owner (Gate 3): confirm DONE |
 | Suggested branch | `feature/ci-dependency-cache` |
-| Last updated | 2026-12-02 |
+| Last updated | 2026-12-03 |
 
-Docs: [design.md](design.md) · [implement.md](implement.md) · review.md (added in review)
+Docs: [design.md](design.md) · [implement.md](implement.md) · [review.md](review.md)
 
 ## Goal
 
@@ -53,3 +53,5 @@ Cause seen 2026-12-02 (PR `planning/game-map-done`, backend job): `Non-resolvabl
 | 2026-12-02 | Plan written ([implement.md](implement.md)): T01–T09, TC-01…TC-11; waiting for Gate 2 | /feature |
 | 2026-12-02 | Gate 2 (plan) approved by the owner: T01–T09, TC-01…TC-11, including Claude committing and pushing the CI-evidence commits on this branch (run 1, evidence commit, comment-only pom commit + git revert); the owner opens the PR. Status IN_PROGRESS | conversation 2026-12-02 |
 | 2026-12-03 | Built T01–T09 (T07 skipped, not needed): PRs #24–#27 green; cache reused without pom change (run 2: no new layer), pom change rebuilt the deps layer (runs 3, 4); first revert run failed once (likely 429, re-run green); PIPELINE OK locally. Status IN_REVIEW | [implement.md](implement.md) |
+| 2026-12-03 | Review: scope-guardian CHANGES NEEDED (2 medium: AC-01 PASS without the design's `CACHED` log oracle; stray text on implement.md line 1), privacy-reviewer no issues (2 low). Status CHANGES_REQUESTED | [review.md](review.md) |
+| 2026-12-03 | Owner accepted the review recommendations: AC-01 PASS on the cache-API evidence (TC-04 stays NOT VERIFIED), no BuildKit image pin, `--progress plain` kept. Findings 2–5 fixed in docs. Review result PASSED. Status IN_REVIEW, waiting for Gate 3 | conversation 2026-12-03, [review.md](review.md) |
