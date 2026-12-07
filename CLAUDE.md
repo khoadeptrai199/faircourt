@@ -104,7 +104,7 @@ backend/
 frontend/          React + TypeScript + Vite + Tailwind; /api proxied to the gateway
 ```
 
-Until F18 is implemented, the code is still the single app in `backend/src/`.
+The service split is done (2026-11-18): `backend/src/` no longer exists; the old single-app V1 migration is kept in `backend/legacy/`.
 
 ## Project guidance files
 

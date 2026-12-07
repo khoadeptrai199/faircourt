@@ -38,7 +38,7 @@ Blueprint routes map 1:1: `/sessions/...` → `/games/...`, `/public/sessions/..
 - Put a new class in the service that owns the table it writes. A service never reads or writes another service's schema; it calls that service's `/internal/v1/**` route (AD-12, AD-15). No new service without approval.
 - Shared code lives only in `backend/libs/`: `common-web` (error model, request ID, identity token, test support) and `matching` (pure, no Spring/JPA). No entities or business rules in libs (AD-18).
 - Java packages: `com.faircourt.<service>.<area>`, e.g. `com.faircourt.playmatch.match`. Flat packages per area (no `controller/`, `service/` sub-packages) until an area exceeds ~15 classes; then split by feature, not by layer.
-- Until F18 is implemented, the code is still the single app in `backend/src/` with the old §15 packages (AD-01, superseded); do not add new features there.
+- The single app in `backend/src/` (old §15 packages, AD-01, superseded) was removed by the service split (2026-11-18); its V1 migration is kept in `backend/legacy/`. Do not add code there.
 
 ### Naming
 

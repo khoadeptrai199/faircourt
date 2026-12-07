@@ -1,6 +1,7 @@
 # FairCourt MVP roadmap
 
 Status: PROPOSED (2026-11-17; sprint plan rewritten the same day for microservices, OD-17). Sprint content follows the blueprint §17 build order; open decisions below need the owner.
+Progress (2026-12-07): sprints S00–S07 are `DONE` (board: [README.md](README.md)); only OD-12 is still open. Section 1 is the 2026-11-17 snapshot and is kept as history.
 Board: [README.md](README.md) · System design: [architecture/system-design.md](architecture/system-design.md)
 
 ## 1. Where the project is (repository scan, 2026-11-17)
@@ -73,8 +74,9 @@ Timebox per sprint is the owner's call. Blueprint §8 estimates the whole MVP at
 | S03 Host board | F06 Host board (sets played vs. minimum), F07 Attendance management, F08 Create session (format, minimum sets, price) | Medium | §3, §6, §11, §13; OD-18…OD-20 | Host creates a session, approves a guest, sees the full board; another account gets 403 |
 | S04 Match loop | F09 Suggestions (singles + doubles), F10 Confirm + swap, F11 Start/finish/cancel | Hard | §5, §11, §12, §14, §15; OD-20 | Correct DB state, 409 on unavailable player/court, no partial rows (§17-3) |
 | S05 Player loop | F12 My game (own sets played), F13 Feedback in **rating-service**, F14 Host assessment in player-service | Medium | §4, §13, §16 | Assigned players see only their own match/court; others see none (§17-4) |
-| S06 Acceptance | F15 E2E smoke through the gateway, F16 Responsive/a11y, F17 CI | Medium | §0, §6, §16, §17-5 | All six §0 steps and the §17 checklist PASS with evidence |
-| Later (not scheduled; owner 2026-11-17: discovery comes after one play session works end to end) | Discovery list (L-18), map (L-14), notifications + Kafka, call/chat with host (L-15, L-16), storage (L-13) | — | owner direction | Needs owner decision per item |
+| S06 Acceptance | F15 E2E smoke through the gateway, F16 Responsive/a11y, F17 CI, F24 CI dependency cache (added 2026-12-02) | Medium | §0, §6, §16, §17-5 | All six §0 steps and the §17 checklist PASS with evidence |
+| S07 Discovery (post-MVP, owner 2026-12-01) | F22 Game list with filters (L-18), F23 Game map (L-14) | Medium | owner direction; OD-27…OD-31 | Feature ACs; only host-listed games, public fields only |
+| Later (not scheduled) | Notifications + Kafka, call/chat with host (L-15, L-16), storage (L-13), the rest of the later backlog (section 6 below) | — | owner direction | Needs owner decision per item |
 
 Mapping to §17: step 1 = S00 (+ F18 re-proves it on the split services); step 2 = S01 + S02 + guest approval in F07; step 3 = S04; step 4 = S05; step 5 = S06 (local part). The order of the §17 gates is unchanged. Product additions from the owner (singles/doubles, price, minimum sets) are added to the features that already own those screens and rules, not as separate sprints.
 
