@@ -7,7 +7,7 @@ The one place to create features, track their status, and read each feature's de
 - System design: [architecture/system-design.md](architecture/system-design.md) · Decision log: [architecture/decisions.md](architecture/decisions.md)
 - Rules for agents: [.claude/rules/planning-workflow.md](../.claude/rules/planning-workflow.md), [.claude/rules/conventions.md](../.claude/rules/conventions.md)
 
-Last updated: 2026-12-04
+Last updated: 2026-12-07
 
 ## Sprints
 
@@ -38,9 +38,9 @@ Last updated: 2026-12-04
 | F05 | Own attendance status + member join | S02 | DONE | F03, F04 | — | [README](sprint02-identity/my-attendance-status/README.md) · [design](sprint02-identity/my-attendance-status/design.md) |
 | F06 | Host board | S03 | DONE | F03 | — | [README](sprint03-host-board/host-board/README.md) · [design](sprint03-host-board/host-board/design.md) · [implement](sprint03-host-board/host-board/implement.md) · [review](sprint03-host-board/host-board/review.md) |
 | F07 | Attendance management (approve, left) | S03 | DONE | F06 | — | [README](sprint03-host-board/attendance-management/README.md) · [design](sprint03-host-board/attendance-management/design.md) · [implement](sprint03-host-board/attendance-management/implement.md) · [review](sprint03-host-board/attendance-management/review.md) |
-| F08 | Create game | S03 | DONE | F03 | — (owner commits) | [README](sprint03-host-board/create-game/README.md) · [design](sprint03-host-board/create-game/design.md) · [implement](sprint03-host-board/create-game/implement.md) · [review](sprint03-host-board/create-game/review.md) |
-| F09 | Match suggestions (read-only) | S04 | DONE | F07 | — (merged PR #8) | [README](sprint04-match-loop/match-suggestions/README.md) · [design](sprint04-match-loop/match-suggestions/design.md) · [implement](sprint04-match-loop/match-suggestions/implement.md) |
-| F10 | Match confirm + tap-to-swap review | S04 | DONE | F09 | — (merged PR #8) | [README](sprint04-match-loop/match-confirm/README.md) · [design](sprint04-match-loop/match-confirm/design.md) · [implement](sprint04-match-loop/match-confirm/implement.md) · [review](sprint04-match-loop/match-confirm/review.md) |
+| F08 | Create game | S03 | DONE | F03 | — | [README](sprint03-host-board/create-game/README.md) · [design](sprint03-host-board/create-game/design.md) · [implement](sprint03-host-board/create-game/implement.md) · [review](sprint03-host-board/create-game/review.md) |
+| F09 | Match suggestions (read-only) | S04 | DONE | F07 | — | [README](sprint04-match-loop/match-suggestions/README.md) · [design](sprint04-match-loop/match-suggestions/design.md) · [implement](sprint04-match-loop/match-suggestions/implement.md) |
+| F10 | Match confirm + tap-to-swap review | S04 | DONE | F09 | — | [README](sprint04-match-loop/match-confirm/README.md) · [design](sprint04-match-loop/match-confirm/design.md) · [implement](sprint04-match-loop/match-confirm/implement.md) · [review](sprint04-match-loop/match-confirm/review.md) |
 | F11 | Match start / finish / cancel | S04 | DONE | F10 | — | [README](sprint04-match-loop/match-lifecycle/README.md) · [design](sprint04-match-loop/match-lifecycle/design.md) · [implement](sprint04-match-loop/match-lifecycle/implement.md) · [review](sprint04-match-loop/match-lifecycle/review.md) |
 | F12 | My game: own assignment + polling | S05 | DONE | F05, F11 | — | [README](sprint05-player-loop/my-match-assignment/README.md) · [design](sprint05-player-loop/my-match-assignment/design.md) · [implement](sprint05-player-loop/my-match-assignment/implement.md) · [review](sprint05-player-loop/my-match-assignment/review.md) |
 | F13 | Match-fit feedback | S05 | DONE | F12 | — | [README](sprint05-player-loop/match-feedback/README.md) · [design](sprint05-player-loop/match-feedback/design.md) · [implement](sprint05-player-loop/match-feedback/implement.md) · [review](sprint05-player-loop/match-feedback/review.md) |

@@ -42,7 +42,7 @@ Pilot-provisioned accounts (seeded host and players) sign in with email and pass
 
 | ID | Question | Status |
 |---|---|---|
-| OD-03 | Login route and landing page | Open |
+| OD-03 | Login route and landing page | DECIDED 2026-11-18: (a) `/login?next=…` (D-1) |
 | D-2 | `GET /me` response fields | Proposed in design: userId + email |
 | D-3 | Session timeout value | Proposed in design: 8 h |
 | 2026-11-18 | Design written (internal route `POST /internal/v1/auth/verify`, gateway session, `/me` from the session, login page); waiting for the owner on D-1…D-6 | Claude |

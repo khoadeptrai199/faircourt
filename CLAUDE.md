@@ -82,6 +82,8 @@ FairCourt is a responsive web app that helps badminton groups (a host who rents 
 
 - 2026-12-02 — **CI dependency cache design approved (Gate 1)** after a Maven Central 429 failure in CI. CI jobs build images with a Docker layer cache in the GitHub Actions cache (`type=gha`) through a CI-only `compose.ci.yaml`; two new CI actions approved: `docker/setup-buildx-action` v4.4.1 and `crazy-max/ghaction-github-runtime` v4.0.0, pinned by commit SHA. `compose.yaml`, Dockerfiles and local runs unchanged. Details: `planning/sprint06-acceptance/ci-dependency-cache/design.md`.
 
+- 2026-12-07 — **Architecture decisions accepted as built** (owner: "approve the ADs as built"): AD-02, AD-03, AD-05, AD-07, AD-08, AD-09, AD-10, AD-16, AD-19 moved from `PROPOSED` to `ACCEPTED 2026-12-07` in `planning/architecture/decisions.md`; all ADs are now accepted. Same day the board check fixed the open-decision records for the login route and guest cookie lifetime (both decided 2026-11-18) and stale "Waiting for" text.
+
 ## Unrelated existing files
 
 `README.md` is the project README. It is an empty file by owner request since 2026-11-17 (see "Owner decisions"); do not fill it unasked. (`nana/tesst.txt` was deleted by the owner on 2026-11-17.)
