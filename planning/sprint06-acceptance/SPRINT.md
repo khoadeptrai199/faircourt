@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | `DONE` |
+| Status | `ACTIVE` |
 | Goal | The §0 end-to-end demonstration passes with evidence, the UI works from 320px to desktop, and CI runs the tests |
 | Gate | §0 "Required end-to-end demonstration" steps 1–6 and every line of the §17 "Scope acceptance checklist" `PASS` with evidence |
 | Blueprint | §0, §6, §7, §16, §17 |
-| Started / finished | 2026-11-30 / 2026-12-04 (first closed 2026-12-01, reopened 2026-12-02 for F24) |
+| Started / finished | 2026-11-30 / — (first closed 2026-12-01, reopened 2026-12-02 for F24, closed 2026-12-04, reopened 2026-12-09 for F25) |
 
 ## Features
 
@@ -16,6 +16,7 @@
 | F16 | [Responsive + accessibility polish](responsive-a11y-polish/README.md) | `DONE` |
 | F17 | [CI pipeline](ci-pipeline/README.md) | `DONE` |
 | F24 | [CI dependency cache](ci-dependency-cache/README.md) | `DONE` |
+| F25 | [Long title overflow](long-title-overflow/README.md) | `IN_REVIEW` |
 
 ## Demo at sprint end
 
@@ -35,3 +36,4 @@ Run `/acceptance-check all` and walk the §0 six steps in two browsers (host + p
 - 2026-12-01 — Owner accepted skipping the two-minute demo (§17 line 9 stays `NOT VERIFIED`) and closed S06 ("chấp nhận bỏ qua demo, đóng S06"). All MVP sprints (S00–S06) are `DONE`.
 - 2026-12-02 — Reopened (`ACTIVE`): owner added F24 CI dependency cache to S06 after a CI 429 rate-limit failure from Maven Central. Gate evidence above stays valid; S06 closes again when F24 is `DONE`.
 - 2026-12-04 — Closed again (`DONE`): owner merged PR #29 and confirmed F24 CI dependency cache `DONE` ("merged, mark ci dependency cache done"). Known limit kept: a run right after a `pom.xml` change still downloads from Maven Central and can hit a 429 (Maven retry would be a new decision).
+- 2026-12-09 — Reopened (`ACTIVE`): the phone check of every page found the home page scrolling sideways with a long game title (page 898px on a 320px screen). F25 Long title overflow added to S06 as F24 was; S06 closes again when F25 is `DONE`. Placement in S06 accepted with the Gate 1 approval of F25 (2026-12-09).

@@ -176,6 +176,8 @@ Nothing here enters a sprint without an owner decision. IDs are stable.
 | L-24 | Join request flow: player taps Join (after chatting, L-16) → the host is notified → the host accepts while slots are left → the player is notified "registered". Close to the MVP guest approval (F04 + F07: guest `PENDING` → host approves); notifications need the event/real-time work (Kafka, OD-17) | Owner 2026-11-18 |
 | L-25 | Animations, built last when the backend flows work: cinematic transition "stepping onto the court" when opening a game from the map/list; smash/defend animation with the "registered" message when the host accepts | Owner 2026-11-18 |
 | L-26 | Slow down password spraying and credential stuffing across many emails: a per-source or global limit on `/auth/login` (needs a trusted way to know the client address behind the proxy, plus a decision on the denial-of-service trade-off of a global limit); also limit concurrent password checks in auth-service | Security review of Account login, 2026-11-18 |
+| L-27 | Map on a 320px phone: the zoom buttons (+/−) cover the marker in the top-left corner so it is hard to tap; move or space the controls | Phone check of every page, 2026-12-09 (owner chose later backlog, Long title overflow D-3) |
+| L-28 | Price on a 320px phone: "₫" sits alone on a second line ("Men 80.000 ₫ · Women 70.000" / "₫"); keep the amount and "₫" together | Phone check of every page, 2026-12-09 (owner chose later backlog, Long title overflow D-3) |
 
 ## 7. Risks
 
