@@ -261,9 +261,9 @@ function HostedGameRow({ game }: { game: HostedGame }) {
   const time = formatGameTime(game.startsAt, game.endsAt)
   const status = GAME_STATUS[game.state]
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-surface px-4 py-3.5">
+    <li className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-[18px] bg-surface px-4 py-3.5">
       <div className="min-w-0">
-        <p className="truncate text-base font-extrabold">{game.title}</p>
+        <p className="text-base font-extrabold break-words">{game.title}</p>
         <p className="text-sm text-muted">
           {time.day} · {time.start}
         </p>
