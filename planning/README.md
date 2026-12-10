@@ -20,7 +20,7 @@ Last updated: 2026-12-10
 | [S04 Match loop](sprint04-match-loop/SPRINT.md) | Suggest, swap, confirm, start, finish, cancel | §17 step 3 gate | DONE |
 | [S05 Player loop](sprint05-player-loop/SPRINT.md) | My game, polling, feedback, host assessment | §17 step 4 gate | DONE |
 | [S06 Acceptance](sprint06-acceptance/SPRINT.md) | E2E smoke, responsive/a11y polish, CI | §0 demo + §17 checklist | DONE |
-| [S07 Discovery](sprint07-discovery/SPRINT.md) | Find games without a link: list with filters, then map (post-MVP, owner 2026-12-01) | feature ACs + only host-listed games, public fields only | DONE |
+| [S07 Discovery](sprint07-discovery/SPRINT.md) | Find games without a link: list with filters, then map (post-MVP, owner 2026-12-01) | feature ACs + only host-listed games, public fields only | ACTIVE (reopened 2026-12-10 for F26) |
 
 ## Features
 
@@ -52,6 +52,7 @@ Last updated: 2026-12-10
 | F23 | Game map | S07 | DONE | F22 | — | [README](sprint07-discovery/game-map/README.md) · [design](sprint07-discovery/game-map/design.md) · [implement](sprint07-discovery/game-map/implement.md) · [review](sprint07-discovery/game-map/review.md) |
 | F24 | CI dependency cache | S06 | DONE | F17 | — | [README](sprint06-acceptance/ci-dependency-cache/README.md) · [design](sprint06-acceptance/ci-dependency-cache/design.md) · [implement](sprint06-acceptance/ci-dependency-cache/implement.md) · [review](sprint06-acceptance/ci-dependency-cache/review.md) |
 | F25 | Long title overflow | S06 | DONE | F08, F16 | — | [README](sprint06-acceptance/long-title-overflow/README.md) · [design](sprint06-acceptance/long-title-overflow/design.md) · [implement](sprint06-acceptance/long-title-overflow/implement.md) · [review](sprint06-acceptance/long-title-overflow/review.md) |
+| F26 | Game link box ("Got a game link?" paste box on the home page, L-29) | S07 | IN_REVIEW | F02, F20 | Gate 3 (owner) | [README](sprint07-discovery/game-link-box/README.md) · [design](sprint07-discovery/game-link-box/design.md) · [implement](sprint07-discovery/game-link-box/implement.md) · [review](sprint07-discovery/game-link-box/review.md) |
 
 Open decisions (OD-xx) are listed with options and a recommendation in [ROADMAP.md §5](ROADMAP.md#5-open-decisions).
 

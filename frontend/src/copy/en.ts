@@ -252,6 +252,14 @@ export const copy = {
     findGame: 'Find a game',
     manage: 'Manage',
     createGame: 'Create a game',
+    // Game link box (F26, owner approved the copy 2026-12-10). linkTitle and linkBody are the existing panel text.
+    linkTitle: 'Got a game link?',
+    linkBody:
+      "Open the link from your host's message to see tonight's game and check in.",
+    linkLabel: 'Game link or code',
+    linkOpen: 'Open',
+    linkEmpty: 'Paste the link or code from your host.',
+    linkInvalid: 'This is not a link to a FairCourt game.',
   },
   createGame: {
     title: 'Create a game',
