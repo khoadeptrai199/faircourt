@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `scope-guardian` | 2026-12-10 | working-tree diff on `feature/game-link-box` (`gameLink.ts`, `gameLink.test.ts`, `GameLinkBox.tsx`, `HomePage.tsx`, `copy/en.ts`) against design.md and implement.md | OK, no high/medium, 3 low |
 | `privacy-reviewer` | 2026-12-10 | same files; parser attacked with a throwaway Node copy of the logic | No issues, 4 low |
-| Owner | — | — | waiting for Gate 3 |
+| Owner | 2026-12-10 | PR #34 merged (`0e2e13e`) | Gate 3 passed, feature DONE |
 
 Both reviewers ran on the first build (tap-to-open). After that the owner asked for the field to be visible from the start (UI only, `GameLinkBox.tsx` rewritten without the toggle, parser unchanged); that change was not reviewed again by the agents, only re-checked by the browser script, Vitest, build and the pipeline. Findings #1 and #2 no longer apply (no toggle). Both reviewers ran before the fixes below; the fixes were re-checked by the browser script, Vitest, build and the pipeline, not by a second review run.
 
