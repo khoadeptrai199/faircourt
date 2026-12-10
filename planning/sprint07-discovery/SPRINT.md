@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | `ACTIVE` (reopened 2026-12-10 for F26; back to `DONE` when F26 is `DONE`) |
+| Status | `DONE` (reopened 2026-12-10 for F26, closed again 2026-12-10) |
 | Goal | A visitor finds open walk-in games in Ho Chi Minh City without a shared link: a list with filters first, then a map |
 | Gate | Not a blueprint §17 gate: Discovery is after the MVP (blueprint §1: "No public discovery … in the first release"; owner 2026-11-17 and 2026-12-01: start after one game works end to end). Gate = each feature's acceptance criteria + the privacy rule that only games the host chose to list appear, with public fields only |
 | Blueprint | §1 (out of the first release), §3, §7, §13, §16 (privacy and public DTO rules still apply) |
@@ -14,7 +14,7 @@
 |---|---|---|
 | F22 | [Game list with filters](game-list/README.md) | `DONE` |
 | F23 | [Game map](game-map/README.md) | `DONE` |
-| F26 | [Game link box](game-link-box/README.md) (placement in S07 decided 2026-12-10) | `IN_REVIEW` |
+| F26 | [Game link box](game-link-box/README.md) (placement in S07 decided 2026-12-10) | `DONE` |
 
 ## Why this order
 

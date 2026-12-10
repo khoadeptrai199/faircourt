@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Sprint | S07 Discovery |
-| Status | `IN_REVIEW` |
+| Status | `DONE` |
 | Blueprint | §3 (public game page for anyone with the link), §13 (public code), §16 (route `/g/:publicCode`, 44px targets), §17 (320px) |
 | Depends on | F02 (Public game page), F20 (Look and feel) |
-| Waiting for | Gate 3 (owner reviews and commits) |
+| Waiting for | — |
 | Suggested branch | `feature/game-link-box` |
 | Last updated | 2026-12-10 |
 
@@ -53,3 +53,4 @@ Frontend only. One new pure helper (`lib/gameLink.ts`) tested with Vitest, and t
 | 2026-12-10 | Gate 2 (plan) approved by the owner ("duyệt kế hoạch, làm đi"): tasks T01–T09 and test cases TC-01…TC-14. Status IN_PROGRESS | conversation 2026-12-10 |
 | 2026-12-10 | Built T01–T09: helper + tests, `GameLinkBox`, copy; browser check 48/48, Vitest 92/92, `PIPELINE OK`. Layout bug at 1280px found by screenshot and fixed. Review: scope-guardian 3 low, privacy-reviewer 4 low (+1 note); 4 fixed, rest accepted or pending owner (trailing punctuation, length cap). Status IN_REVIEW, waiting for Gate 3 | [implement.md](implement.md), [review.md](review.md) |
 | 2026-12-10 | Owner change (UI only): the field is visible from the start, no tap-to-open. Rebuilt; browser script 46/46, Vitest 92/92, `PIPELINE OK`. Owner asked to commit and push when it passes (no Claude co-author line). Status stays IN_REVIEW until the owner opens the PR and confirms DONE | conversation 2026-12-10 |
+| 2026-12-10 | Gate 3 (result): the owner merged PR #34 (merge commit `0e2e13e` on `main`) and asked to mark the feature done. Status DONE; S07 closed again | conversation 2026-12-10 |
