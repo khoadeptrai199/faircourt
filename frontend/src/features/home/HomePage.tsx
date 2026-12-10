@@ -19,6 +19,7 @@ import { useAccount, type AccountState } from '../../hooks/useAccount'
 import { useAsync } from '../../hooks/useAsync'
 import { GAME_STATUS } from '../../lib/status'
 import { formatGameTime } from '../../lib/time'
+import GameLinkBox from './GameLinkBox'
 
 const steps = [
   {
@@ -110,37 +111,7 @@ export default function HomePage() {
           </ol>
         </section>
 
-        <section
-          aria-labelledby="link-title"
-          className="mt-8 flex items-center gap-3.5 rounded-[20px] bg-ink p-4 text-white md:mt-12 md:gap-6 md:rounded-[24px] md:p-8"
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-accent text-ink md:h-14 md:w-14 md:rounded-2xl"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-[22px] w-[22px] md:h-7 md:w-7"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
-              <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
-            </svg>
-          </span>
-          <div>
-            <h2 id="link-title" className="text-base font-extrabold md:text-xl">
-              Got a game link?
-            </h2>
-            <p className="mt-0.5 text-sm leading-relaxed text-white/85 md:mt-1 md:text-base">
-              Open the link from your host's message to see tonight's game and
-              check in.
-            </p>
-          </div>
-        </section>
+        <GameLinkBox />
       </main>
     </div>
   )
