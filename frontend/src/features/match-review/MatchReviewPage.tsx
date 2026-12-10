@@ -105,7 +105,9 @@ export default function MatchReviewPage() {
                     />
                   )
                 default:
-                  return <ErrorBanner onRetry={review.reload} />
+                  return (
+                    <ErrorBanner error={review.error} onRetry={review.reload} />
+                  )
               }
             default: {
               const unreachable: never = review
@@ -340,7 +342,7 @@ function CourtConfirm({
           </p>
         )
       }
-      return <ErrorBanner onRetry={confirm} />
+      return <ErrorBanner error={mutation.error} onRetry={confirm} />
     }
     default: {
       const unreachable: never = mutation

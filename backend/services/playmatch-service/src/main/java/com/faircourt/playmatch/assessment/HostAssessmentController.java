@@ -1,5 +1,6 @@
 package com.faircourt.playmatch.assessment;
 
+import com.faircourt.common.audit.AuditLog;
 import com.faircourt.common.identity.CallerIdentity;
 import com.faircourt.common.web.ApiException;
 import com.faircourt.common.web.ErrorCode;
@@ -34,10 +35,17 @@ public class HostAssessmentController {
     public ResponseEntity<HostAssessmentResponse> record(
             @PathVariable String gameId, CallerIdentity caller, @RequestBody(required = false) String body) {
         // Order of answers: 401 here, then 404 (game id) and 403 inside the service, then 400 (body), 404, 409.
-        policy.requireAccount(caller);
+        CallerIdentity.Account account = policy.requireAccount(caller);
+        UUID id = parse(gameId);
+        // The successful write is audited by player-service, which stores the observation; only refusals here.
         return ResponseEntity.status(HttpStatus.CREATED)
                 .cacheControl(CacheControl.noStore())
-                .body(service.record(caller, parse(gameId), body));
+                .body(AuditLog.aroundRefusals(
+                        AuditLog.Action.SKILL_ASSESS,
+                        account.userId(),
+                        id,
+                        null,
+                        () -> service.record(caller, id, body)));
     }
 
     /** A malformed game id is 404, like an unknown game. */

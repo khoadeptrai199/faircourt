@@ -72,7 +72,10 @@ export default function MyGamePage() {
               return (
                 <>
                   {mine.refreshError !== null && (
-                    <ErrorBanner onRetry={mine.refresh} />
+                    <ErrorBanner
+                      error={mine.refreshError}
+                      onRetry={mine.refresh}
+                    />
                   )}
                   <Card me={mine.data} />
                   {showFeedback(mine.data) && (
@@ -103,7 +106,9 @@ export default function MyGamePage() {
                 case 401:
                   return <Expired code={code} />
                 default:
-                  return <ErrorBanner onRetry={mine.reload} />
+                  return (
+                    <ErrorBanner error={mine.error} onRetry={mine.reload} />
+                  )
               }
             default: {
               const unreachable: never = mine

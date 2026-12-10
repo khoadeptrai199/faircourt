@@ -18,3 +18,14 @@ export class ApiError extends Error {
 export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404
 }
+
+// Kinds of failure a page tells apart by text. The gateway's rate limit answers 429 with code TOO_MANY_REQUESTS.
+export type ErrorKind = 'tooManyRequests' | 'other'
+
+export function errorKind(error: unknown): ErrorKind {
+  return error instanceof ApiError &&
+    error.status === 429 &&
+    error.code === 'TOO_MANY_REQUESTS'
+    ? 'tooManyRequests'
+    : 'other'
+}

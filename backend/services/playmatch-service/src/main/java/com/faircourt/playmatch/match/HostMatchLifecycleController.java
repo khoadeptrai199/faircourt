@@ -1,5 +1,6 @@
 package com.faircourt.playmatch.match;
 
+import com.faircourt.common.audit.AuditLog;
 import com.faircourt.common.identity.CallerIdentity;
 import com.faircourt.common.web.ApiException;
 import com.faircourt.common.web.ErrorCode;
@@ -30,23 +31,30 @@ public class HostMatchLifecycleController {
 
     @PatchMapping("/api/v1/host/matches/{matchId}/start")
     public ResponseEntity<HostMatchStateResponse> start(@PathVariable String matchId, CallerIdentity caller) {
-        return run(matchId, caller, service::start);
+        return run(matchId, caller, AuditLog.Action.MATCH_START, service::start);
     }
 
     @PatchMapping("/api/v1/host/matches/{matchId}/finish")
     public ResponseEntity<HostMatchStateResponse> finish(@PathVariable String matchId, CallerIdentity caller) {
-        return run(matchId, caller, service::finish);
+        return run(matchId, caller, AuditLog.Action.MATCH_FINISH, service::finish);
     }
 
     @PatchMapping("/api/v1/host/matches/{matchId}/cancel")
     public ResponseEntity<HostMatchStateResponse> cancel(@PathVariable String matchId, CallerIdentity caller) {
-        return run(matchId, caller, service::cancel);
+        return run(matchId, caller, AuditLog.Action.MATCH_CANCEL, service::cancel);
     }
 
     private ResponseEntity<HostMatchStateResponse> run(
-            String matchId, CallerIdentity caller, BiFunction<CallerIdentity, UUID, HostMatchStateResponse> command) {
-        policy.requireAccount(caller);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(command.apply(caller, parse(matchId)));
+            String matchId,
+            CallerIdentity caller,
+            AuditLog.Action action,
+            BiFunction<CallerIdentity, UUID, HostMatchStateResponse> command) {
+        CallerIdentity.Account account = policy.requireAccount(caller);
+        UUID id = parse(matchId);
+        UUID gameId = service.gameIdOf(id);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(AuditLog.around(action, account.userId(), gameId, id, () -> command.apply(caller, id)));
     }
 
     /** A malformed match id is 404, like an unknown match. */

@@ -5,6 +5,10 @@ import com.faircourt.gateway.account.AbsoluteSessionTimeoutFilter;
 import com.faircourt.gateway.account.AuthClient;
 import com.faircourt.gateway.account.RequestBodyLimitFilter;
 import com.faircourt.gateway.account.SessionRevalidationFilter;
+import com.faircourt.gateway.ratelimit.ClientAddress;
+import com.faircourt.gateway.ratelimit.RateLimitFilter;
+import com.faircourt.gateway.ratelimit.RateLimitProperties;
+import com.faircourt.gateway.ratelimit.RateLimiter;
 import com.faircourt.gateway.routing.GatewayRoute;
 import com.faircourt.gateway.routing.GatewayRouteTable;
 import java.time.Clock;
@@ -13,12 +17,19 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.header.HeaderWriter;
+import org.springframework.security.web.header.HeaderWriterFilter;
+import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 /**
  * First gate for every browser request (blueprint section 15; AD-14).
@@ -37,6 +48,21 @@ import org.springframework.security.web.csrf.CsrfFilter;
 @Configuration
 public class GatewaySecurityConfig {
 
+    /** Design 5.1: an API answer must never be framed or load anything. */
+    static final String API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+
+    /** Design 5.1; geolocation stays on for "Use my location" on Find a game. */
+    static final String PERMISSIONS_POLICY =
+            "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()";
+
+    private static HeaderWriter noStoreForApi() {
+        return (request, response) -> {
+            if (request.getRequestURI().startsWith("/api/")) {
+                response.setHeader("Cache-Control", "no-store");
+            }
+        };
+    }
+
     @Bean
     SecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
@@ -49,11 +75,40 @@ public class GatewaySecurityConfig {
             SecurityContextRepository contextRepository,
             Clock clock,
             AuthClient authClient,
+            RateLimiter rateLimiter,
+            RateLimitProperties rateLimitProperties,
+            ClientAddress clientAddress,
+            SecurityHeadersProperties headerProperties,
             @Value("${faircourt.account.absolute-timeout}") Duration absoluteTimeout,
             @Value("${faircourt.account.session-recheck-interval}") Duration recheckInterval)
             throws Exception {
         JsonSecurityHandlers handlers = new JsonSecurityHandlers();
-        http.authorizeHttpRequests(auth -> {
+        http.headers(headers -> {
+                    // Security baseline design 5.1. The writers run when a response is committed, so error answers
+                    // (401, 404, 429) carry them too.
+                    headers.contentTypeOptions(Customizer.withDefaults());
+                    headers.referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER));
+                    headers.crossOriginOpenerPolicy(
+                            c -> c.policy(CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy.SAME_ORIGIN));
+                    headers.crossOriginResourcePolicy(
+                            c -> c.policy(CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy.SAME_ORIGIN));
+                    headers.contentSecurityPolicy(c -> c.policyDirectives(API_CSP));
+                    headers.addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", PERMISSIONS_POLICY));
+                    // Replaces Spring's default cache-control writer: exactly "no-store" on every API answer.
+                    headers.cacheControl(cache -> cache.disable());
+                    headers.addHeaderWriter(noStoreForApi());
+                    // The default HSTS writer only writes on HTTPS; the setting decides, so it is written whenever on.
+                    headers.httpStrictTransportSecurity(hsts -> hsts.disable());
+                    if (headerProperties.hsts()) {
+                        headers.addHeaderWriter(new StaticHeadersWriter(
+                                "Strict-Transport-Security", "max-age=31536000; includeSubDomains"));
+                    }
+                })
+                // After the header writer (a 429 carries the headers), before authentication and body parsing.
+                .addFilterAfter(
+                        new RateLimitFilter(rateLimiter, rateLimitProperties, clientAddress, table),
+                        HeaderWriterFilter.class)
+                .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/actuator/health", "/actuator/health/**")
                             .permitAll();
                     for (GatewayRoute route : table.routes()) {

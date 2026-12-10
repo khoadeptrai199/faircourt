@@ -7,7 +7,7 @@ export type AccountState =
   | { status: 'loading' }
   | { status: 'signedOut' }
   | { status: 'signedIn'; account: Account }
-  | { status: 'error' }
+  | { status: 'error'; error: unknown }
 
 // Who is signed in, asked once per page load from GET /me (answered by the gateway from its session).
 export function useAccount(): AccountState & { reload: () => void } {
@@ -24,7 +24,7 @@ export function useAccount(): AccountState & { reload: () => void } {
         ? { status: 'signedIn', account: result.data, reload: result.reload }
         : { status: 'signedOut', reload: result.reload }
     case 'error':
-      return { status: 'error', reload: result.reload }
+      return { status: 'error', error: result.error, reload: result.reload }
     default: {
       const unreachable: never = result
       return unreachable

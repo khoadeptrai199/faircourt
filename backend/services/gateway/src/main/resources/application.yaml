@@ -1,6 +1,10 @@
 spring:
   application:
     name: gateway
+  config:
+    # Secrets from files (Security baseline): a file /run/secrets/<property name> becomes that property and wins over
+    # the environment variable. Optional: with no files mounted, the environment variables keep working.
+    import: "optional:configtree:/run/secrets/"
 
   # No database. Route table, CSRF bootstrap and account login live here (AD-14); the identity token for services
   # comes with the first feature whose service route needs the caller (Account login design D-4).
@@ -57,6 +61,20 @@ faircourt:
     # Guest cookie (Guest check-in): generic name; on HTTPS set GUEST_COOKIE_NAME=__Host-fc_guest (needs Secure).
     cookie-name: "${GUEST_COOKIE_NAME:fc_guest}"
     cookie-secure: "${COOKIE_SECURE:false}"
+  security:
+    # Security baseline design 5.1: HSTS only on a deployed HTTPS setup (browsers ignore it over plain HTTP).
+    hsts: false
+    # Design 5.4: CIDR ranges of our own reverse proxies; empty = X-Forwarded-For is ignored.
+    trusted-proxies: ""
+  rate-limit:
+    # Design 5.3, decision D-3. Fixed windows per client address; in memory, one gateway instance.
+    auth: {limit: 10, window: 1m}
+    guest-check-in: {limit: 10, window: 1m}
+    public-reads: {limit: 120, window: 1m}
+    other: {limit: 300, window: 1m}
+    # Global failed-login budget (decision D-2): addresses with a success in the last 24 h are spared once spent.
+    failed-logins: {limit: 100, window: 5m, known-good-for: 24h}
+    max-tracked-keys: 10000
   account:
     # A login ends after this time however active the person is (OWASP Session Management: 4-8 hours for a workday app).
     absolute-timeout: 8h

@@ -1,5 +1,6 @@
 package com.faircourt.playmatch.game;
 
+import com.faircourt.common.audit.AuditLog;
 import com.faircourt.common.identity.CallerIdentity;
 import com.faircourt.common.web.ApiException;
 import com.faircourt.common.web.ErrorCode;
@@ -32,10 +33,16 @@ public class HostGameListingController {
     @PatchMapping(value = "/api/v1/host/games/{gameId}/listing", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<HostListingResponse> set(
             @PathVariable String gameId, CallerIdentity caller, @Valid @RequestBody SetListingRequest request) {
-        policy.requireAccount(caller);
+        CallerIdentity.Account account = policy.requireAccount(caller);
+        UUID id = parse(gameId);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(service.setListed(caller, parse(gameId), request.listed()));
+                .body(AuditLog.around(
+                        AuditLog.Action.GAME_LISTING_SET,
+                        account.userId(),
+                        id,
+                        null,
+                        () -> service.setListed(caller, id, request.listed())));
     }
 
     /** A malformed id is 404, like an unknown one. */

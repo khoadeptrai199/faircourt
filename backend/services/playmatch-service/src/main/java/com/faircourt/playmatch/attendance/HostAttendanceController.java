@@ -1,5 +1,6 @@
 package com.faircourt.playmatch.attendance;
 
+import com.faircourt.common.audit.AuditLog;
 import com.faircourt.common.identity.CallerIdentity;
 import com.faircourt.common.web.ApiException;
 import com.faircourt.common.web.ErrorCode;
@@ -40,10 +41,21 @@ public class HostAttendanceController {
             @Valid @RequestBody ChangeAttendanceRequest request) {
         // Spring resolves every argument first, so a malformed body is 400 even without a token (observed, see
         // HostAttendanceIT). Within this method the account check (401) runs before the ids are looked at.
-        policy.requireAccount(caller);
+        CallerIdentity.Account account = policy.requireAccount(caller);
+        UUID game = parse(gameId);
+        UUID attendance = parse(attendanceId);
+        // READY is an approval; LEFT is a rejection or "mark as left", the same request (see AuditLog.Action).
+        AuditLog.Action action = request.state() == AttendanceState.READY
+                ? AuditLog.Action.ATTENDANCE_APPROVE
+                : AuditLog.Action.ATTENDANCE_LEAVE;
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(service.changeState(caller, parse(gameId), parse(attendanceId), request.state()));
+                .body(AuditLog.around(
+                        action,
+                        account.userId(),
+                        game,
+                        attendance,
+                        () -> service.changeState(caller, game, attendance, request.state())));
     }
 
     /** A malformed id is 404, like an unknown one. */

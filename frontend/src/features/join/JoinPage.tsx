@@ -221,7 +221,9 @@ export default function JoinPage() {
                 </>
               )
             }
-            return <ErrorBanner onRetry={() => submit(answers)} />
+            return (
+              <ErrorBanner error={join.error} onRetry={() => submit(answers)} />
+            )
           default: {
             const unreachable: never = join
             return unreachable

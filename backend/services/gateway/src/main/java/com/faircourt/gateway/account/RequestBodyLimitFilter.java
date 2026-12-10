@@ -2,6 +2,7 @@ package com.faircourt.gateway.account;
 
 import com.faircourt.common.web.ApiError;
 import com.faircourt.common.web.ErrorCode;
+import com.faircourt.gateway.routing.RequestPath;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
@@ -37,7 +38,7 @@ public class RequestBodyLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String uri = request.getRequestURI();
+        String uri = RequestPath.of(request);
         return paths.stream().noneMatch(pattern -> MATCHER.match(pattern, uri));
     }
 

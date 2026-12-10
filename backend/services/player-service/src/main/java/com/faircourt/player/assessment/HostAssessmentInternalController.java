@@ -1,5 +1,6 @@
 package com.faircourt.player.assessment;
 
+import com.faircourt.common.audit.AuditLog;
 import com.faircourt.common.web.ApiException;
 import com.faircourt.common.web.ErrorCode;
 import jakarta.validation.Valid;
@@ -30,9 +31,14 @@ public class HostAssessmentInternalController {
     @PostMapping(value = "/internal/v1/players/{playerId}/assessments", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<HostAssessmentResult> record(
             @PathVariable String playerId, @Valid @RequestBody RecordHostAssessmentRequest request) {
+        UUID player = parse(playerId);
+        HostAssessmentResult result = service.record(player, request);
+        // After the service's transaction has committed. Ids and enum values only: no note, no band.
+        AuditLog.record(
+                AuditLog.Action.SKILL_ASSESS, request.reviewerUserId(), request.gameId(), player, AuditLog.Outcome.OK);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .cacheControl(CacheControl.noStore())
-                .body(service.record(parse(playerId), request));
+                .body(result);
     }
 
     /** A malformed player id is 404, like an unknown one. */

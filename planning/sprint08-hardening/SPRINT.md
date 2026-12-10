@@ -1,0 +1,34 @@
+# S08 — Deployment readiness
+
+| Field | Value |
+|---|---|
+| Status | `ACTIVE` |
+| Goal | The application is safe enough to put on a server: hardened responses, rate limits, an audit trail of host actions, supply-chain checks in CI, and one database user per service |
+| Gate | Not a blueprint §17 gate (the MVP gates are closed with S06). Gate = the acceptance criteria of each feature in this sprint, plus the pre-deployment checklist in L-01 / L-31 being either met or explicitly listed as still open |
+| Blueprint | §0 (keep CSRF on, cookie flags, no shortcuts), §7, §12, §13, §15 |
+| Started / finished | 2026-12-10 / — |
+
+Sprint created 2026-12-10 for step 2 of the approved order in [ROADMAP.md §4.1](../ROADMAP.md) (L-31 Security baseline). The sprint name and the placement of the feature in it were confirmed by the owner on 2026-12-10.
+
+## Features
+
+| ID | Feature | Status |
+|---|---|---|
+| F27 | [Security baseline](security-baseline/README.md) | `IN_REVIEW` |
+
+## Demo at sprint end
+
+1. `curl -i http://localhost:9090/api/v1/public/games/<code>` shows the hardened response headers; the HTML page shows the Content-Security-Policy in report-only mode in the browser console.
+2. A loop of failed logins from one address gets `429` with a `Retry-After` header; a second address is still served until the global failed-login budget is reached.
+3. The host approves a player and starts a match; `docker compose logs playmatch-service | grep audit` shows one line per action with the actor, the game and the request ID, and no names.
+4. The CI run shows the dependency-scan job and the "every action pinned by commit SHA" guard green; Dependabot has opened its first pull requests.
+5. `psql` as the `playmatch` application role can read `playmatch.game` and is refused on `auth.app_user`.
+
+## Gate evidence
+
+| Gate item | Result (`PASS` / `FAIL` / `NOT VERIFIED`) | Evidence |
+|---|---|---|
+
+## Notes and retro
+
+- Items that need a real server (HSTS enforced over HTTPS, the proxy's own rate limit, encrypted off-site backups with a tested restore, the production Compose file) are deliberately left to the Staging deployment feature (L-32); this sprint writes the requirement and the configuration the proxy has to apply.

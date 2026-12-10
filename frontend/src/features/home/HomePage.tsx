@@ -48,7 +48,7 @@ export default function HomePage() {
       <main className="mx-auto max-w-[1080px] px-4 pt-2 pb-12 md:px-6 md:pt-3">
         {account.status === 'error' && (
           <div className="mb-4">
-            <ErrorBanner onRetry={account.reload} />
+            <ErrorBanner error={account.error} onRetry={account.reload} />
           </div>
         )}
         <section
@@ -216,7 +216,7 @@ function HostedGames() {
                   />
                 )
               }
-              return <ErrorBanner onRetry={games.reload} />
+              return <ErrorBanner error={games.error} onRetry={games.reload} />
             default: {
               const unreachable: never = games
               return unreachable

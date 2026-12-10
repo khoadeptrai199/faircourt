@@ -21,6 +21,7 @@ Last updated: 2026-12-10
 | [S05 Player loop](sprint05-player-loop/SPRINT.md) | My game, polling, feedback, host assessment | §17 step 4 gate | DONE |
 | [S06 Acceptance](sprint06-acceptance/SPRINT.md) | E2E smoke, responsive/a11y polish, CI | §0 demo + §17 checklist | DONE |
 | [S07 Discovery](sprint07-discovery/SPRINT.md) | Find games without a link: list with filters, then map (post-MVP, owner 2026-12-01) | feature ACs + only host-listed games, public fields only | DONE (reopened 2026-12-10 for F26, closed again 2026-12-10) |
+| [S08 Deployment readiness](sprint08-hardening/SPRINT.md) | Hardened responses, rate limits, audit trail, supply-chain checks in CI, one database user per service | each feature's ACs + the pre-deployment checklist (L-01, L-31) met or explicitly still open | ACTIVE (sprint confirmed by the owner 2026-12-10) |
 
 ## Features
 
@@ -53,6 +54,7 @@ Last updated: 2026-12-10
 | F24 | CI dependency cache | S06 | DONE | F17 | — | [README](sprint06-acceptance/ci-dependency-cache/README.md) · [design](sprint06-acceptance/ci-dependency-cache/design.md) · [implement](sprint06-acceptance/ci-dependency-cache/implement.md) · [review](sprint06-acceptance/ci-dependency-cache/review.md) |
 | F25 | Long title overflow | S06 | DONE | F08, F16 | — | [README](sprint06-acceptance/long-title-overflow/README.md) · [design](sprint06-acceptance/long-title-overflow/design.md) · [implement](sprint06-acceptance/long-title-overflow/implement.md) · [review](sprint06-acceptance/long-title-overflow/review.md) |
 | F26 | Game link box ("Got a game link?" paste box on the home page, L-29) | S07 | DONE | F02, F20 | — | [README](sprint07-discovery/game-link-box/README.md) · [design](sprint07-discovery/game-link-box/design.md) · [implement](sprint07-discovery/game-link-box/implement.md) · [review](sprint07-discovery/game-link-box/review.md) |
+| F27 | Security baseline (headers, rate limits, audit log, CI scanning, one DB user per service; L-31) | S08 | IN_REVIEW | F03, F06, F07, F17 | Gate 3: owner review + commit | [README](sprint08-hardening/security-baseline/README.md) · [design](sprint08-hardening/security-baseline/design.md) · [implement](sprint08-hardening/security-baseline/implement.md) · [review](sprint08-hardening/security-baseline/review.md) |
 
 Open decisions (OD-xx) are listed with options and a recommendation in [ROADMAP.md §5](ROADMAP.md#5-open-decisions).
 

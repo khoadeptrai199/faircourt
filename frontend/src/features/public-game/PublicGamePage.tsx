@@ -43,7 +43,7 @@ export default function PublicGamePage() {
               return isNotFound(game.error) ? (
                 <NotFound />
               ) : (
-                <ErrorBanner onRetry={game.reload} />
+                <ErrorBanner error={game.error} onRetry={game.reload} />
               )
             default: {
               const unreachable: never = game
