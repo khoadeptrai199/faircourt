@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `scope-guardian` | 2026-12-09 | `git diff --cached` on `feature/long-title-overflow` (code + planning files) | CHANGES NEEDED (3 low; no code or scope finding) |
 | `privacy-reviewer` | 2026-12-09 | same staged diff | NO ISSUES FOUND (2 low notes on the planning docs) |
-| Owner | | | |
+| Owner | 2026-12-10 | Merged PR #32, confirmed DONE | ACCEPTED |
 
 ## Findings
 

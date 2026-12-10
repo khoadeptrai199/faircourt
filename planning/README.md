@@ -7,7 +7,7 @@ The one place to create features, track their status, and read each feature's de
 - System design: [architecture/system-design.md](architecture/system-design.md) · Decision log: [architecture/decisions.md](architecture/decisions.md)
 - Rules for agents: [.claude/rules/planning-workflow.md](../.claude/rules/planning-workflow.md), [.claude/rules/conventions.md](../.claude/rules/conventions.md)
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 
 ## Sprints
 
@@ -19,7 +19,7 @@ Last updated: 2026-12-09
 | [S03 Host board](sprint03-host-board/SPRINT.md) | Host board, approve/rest/leave, create game | Host sees full board; other account 403 | DONE |
 | [S04 Match loop](sprint04-match-loop/SPRINT.md) | Suggest, swap, confirm, start, finish, cancel | §17 step 3 gate | DONE |
 | [S05 Player loop](sprint05-player-loop/SPRINT.md) | My game, polling, feedback, host assessment | §17 step 4 gate | DONE |
-| [S06 Acceptance](sprint06-acceptance/SPRINT.md) | E2E smoke, responsive/a11y polish, CI | §0 demo + §17 checklist | ACTIVE |
+| [S06 Acceptance](sprint06-acceptance/SPRINT.md) | E2E smoke, responsive/a11y polish, CI | §0 demo + §17 checklist | DONE |
 | [S07 Discovery](sprint07-discovery/SPRINT.md) | Find games without a link: list with filters, then map (post-MVP, owner 2026-12-01) | feature ACs + only host-listed games, public fields only | DONE |
 
 ## Features
@@ -51,7 +51,7 @@ Last updated: 2026-12-09
 | F22 | Game list with filters | S07 | DONE | F03, F06, F08 | — | [README](sprint07-discovery/game-list/README.md) · [design](sprint07-discovery/game-list/design.md) · [implement](sprint07-discovery/game-list/implement.md) · [review](sprint07-discovery/game-list/review.md) |
 | F23 | Game map | S07 | DONE | F22 | — | [README](sprint07-discovery/game-map/README.md) · [design](sprint07-discovery/game-map/design.md) · [implement](sprint07-discovery/game-map/implement.md) · [review](sprint07-discovery/game-map/review.md) |
 | F24 | CI dependency cache | S06 | DONE | F17 | — | [README](sprint06-acceptance/ci-dependency-cache/README.md) · [design](sprint06-acceptance/ci-dependency-cache/design.md) · [implement](sprint06-acceptance/ci-dependency-cache/implement.md) · [review](sprint06-acceptance/ci-dependency-cache/review.md) |
-| F25 | Long title overflow | S06 | IN_REVIEW | F08, F16 | Owner (Gate 3): confirm DONE | [README](sprint06-acceptance/long-title-overflow/README.md) · [design](sprint06-acceptance/long-title-overflow/design.md) · [implement](sprint06-acceptance/long-title-overflow/implement.md) · [review](sprint06-acceptance/long-title-overflow/review.md) |
+| F25 | Long title overflow | S06 | DONE | F08, F16 | — | [README](sprint06-acceptance/long-title-overflow/README.md) · [design](sprint06-acceptance/long-title-overflow/design.md) · [implement](sprint06-acceptance/long-title-overflow/implement.md) · [review](sprint06-acceptance/long-title-overflow/review.md) |
 
 Open decisions (OD-xx) are listed with options and a recommendation in [ROADMAP.md §5](ROADMAP.md#5-open-decisions).
 
