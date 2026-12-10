@@ -31,7 +31,7 @@
 		<java.version>25</java.version>
 		<!-- Spring Cloud release train for the gateway (API foundation). start.spring.io compatibility data (2026-11-17):
 		     2025.1.4 = "Spring Boot >=4.0.0 and <4.2.0-M1"; contains Spring Cloud Gateway 5.0.4. Approved by the owner 2026-11-17. -->
-		<spring-cloud.version>2025.1.4</spring-cloud.version>
+		<spring-cloud.version>2026.0.0</spring-cloud.version>
 	</properties>
 
 	<dependencyManagement>
