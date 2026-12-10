@@ -1,0 +1,78 @@
+# Dependency updates (Security baseline feature, owner approved 2026-12-10; ROADMAP L-31).
+# Dependabot only opens pull requests. CI decides whether they are green and the owner decides whether to merge:
+# every version change still needs owner approval (CLAUDE.md, "Owner decisions" 2026-11-09).
+# Updates are grouped per ecosystem so one weekly pull request carries all patch and minor bumps; a major version
+# always comes as its own pull request, because it needs a closer look.
+version: 2
+
+updates:
+  # Backend: Maven modules (parent, libs, services) are all declared in backend/pom.xml and its children.
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Ho_Chi_Minh
+    open-pull-requests-limit: 5
+    groups:
+      backend-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: "deps(backend)"
+
+  # Frontend: package.json / package-lock.json.
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Ho_Chi_Minh
+    open-pull-requests-limit: 5
+    groups:
+      frontend-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: "deps(frontend)"
+
+  # Base images in the two Dockerfiles. They are pinned by tag and digest, so Dependabot updates both parts.
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Ho_Chi_Minh
+    open-pull-requests-limit: 5
+    groups:
+      images:
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: "deps(images)"
+
+  # GitHub Actions used by the workflows. They are pinned by commit SHA; Dependabot keeps the SHA and the version
+  # comment in step (the CI guard fails if an action is ever left unpinned).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Asia/Ho_Chi_Minh
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        update-types:
+          - minor
+          - patch
+    commit-message:
+      prefix: "deps(actions)"

@@ -1,0 +1,8 @@
+# Test-only additions to the service's application.yaml (picked up from classpath:/config/ only when the tests run).
+# Integration tests connect to faircourt_test as this service's own roles (Security baseline, design D-6), so the grants
+# are really exercised. The passwords come from the environment (.env through the backend-test container).
+spring:
+  datasource:
+    password: "${FC_RATING_APP_PASSWORD}"
+  flyway:
+    password: "${FC_RATING_MIGRATE_PASSWORD}"

@@ -88,7 +88,9 @@ export default function CreateGamePage() {
             case 'signedIn':
               return <CreateGameForm />
             case 'error':
-              return <ErrorBanner onRetry={account.reload} />
+              return (
+                <ErrorBanner error={account.error} onRetry={account.reload} />
+              )
             default: {
               const unreachable: never = account
               return unreachable

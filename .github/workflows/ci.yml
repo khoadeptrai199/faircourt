@@ -70,6 +70,17 @@ jobs:
             echo "FAIL: remove the files above from git"
             exit 1
           fi
+      - name: Every GitHub Action and reusable workflow is pinned by commit SHA
+        # A tag or branch can be moved to other code by whoever controls the action's repository (the tj-actions and
+        # Trivy incidents); a 40-character commit SHA cannot. Security baseline feature, owner approved 2026-12-10.
+        run: |
+          bad="$(grep -RhnE '^[[:space:]]*(-[[:space:]]*)?uses:' .github/workflows | grep -vE 'uses:[[:space:]]*"?[A-Za-z0-9._-]+/[A-Za-z0-9._/-]+@[0-9a-f]{40}"?([[:space:]]|$)' || true)"
+          if [ -n "$bad" ]; then
+            echo "$bad"
+            echo "FAIL: pin the action(s) above to a 40-character commit SHA, with the version as a comment."
+            exit 1
+          fi
+          echo "OK"
       - name: No applied Flyway migration edited, renamed or deleted
         # Pull request: compare with the PR base. Push to main: compare with the commit before this push, so a
         # migration edited straight on main is caught too (owner 2026-12-01); fall back to main if that commit is

@@ -2,6 +2,8 @@ package com.faircourt.gateway.account;
 
 import com.faircourt.common.web.ApiException;
 import com.faircourt.common.web.ErrorCode;
+import com.faircourt.gateway.ratelimit.ClientAddress;
+import com.faircourt.gateway.ratelimit.GlobalLoginBudget;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -48,6 +50,8 @@ public class AccountController {
 
     private final AuthClient authClient;
     private final LoginThrottle throttle;
+    private final GlobalLoginBudget globalBudget;
+    private final ClientAddress clientAddress;
     private final SecurityContextRepository contextRepository;
     private final Clock clock;
     private final String sessionCookieName;
@@ -56,12 +60,16 @@ public class AccountController {
     public AccountController(
             AuthClient authClient,
             LoginThrottle throttle,
+            GlobalLoginBudget globalBudget,
+            ClientAddress clientAddress,
             SecurityContextRepository contextRepository,
             Clock clock,
             @Value("${server.servlet.session.cookie.name}") String sessionCookieName,
             @Value("${server.servlet.session.cookie.secure}") boolean sessionCookieSecure) {
         this.authClient = authClient;
         this.throttle = throttle;
+        this.globalBudget = globalBudget;
+        this.clientAddress = clientAddress;
         this.contextRepository = contextRepository;
         this.clock = clock;
         this.sessionCookieName = sessionCookieName;
@@ -73,6 +81,17 @@ public class AccountController {
             @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
         validate(body);
         String key = LoginThrottle.keyOf(body.email());
+
+        // Global failed-login budget (Security baseline D-2): once spent, addresses without a recent success wait.
+        String address = clientAddress.resolve(request);
+        OptionalLong budgetSpent = globalBudget.refusalFor(address);
+        if (budgetSpent.isPresent()) {
+            log.warn(
+                    "Login refused: global failed-login budget spent group=global-login key=global address={}",
+                    ClientAddress.truncate(address));
+            throw new ApiException(ErrorCode.TOO_MANY_REQUESTS, ErrorCode.TOO_MANY_REQUESTS.defaultMessage(), (int)
+                    budgetSpent.getAsLong());
+        }
 
         // The attempt is counted before the password is checked, so parallel guesses cannot pass the limit.
         OptionalLong locked = throttle.tryAcquire(key);
@@ -91,6 +110,7 @@ public class AccountController {
         } catch (ApiException e) {
             if (e.code() == ErrorCode.UNAUTHENTICATED) {
                 log.warn("Login failed: wrong credentials");
+                globalBudget.recordFailure();
             } else {
                 // No verdict on the password (service down, bad request): the attempt is not held against the account.
                 throttle.release(key);
@@ -98,6 +118,7 @@ public class AccountController {
             throw e;
         }
         throttle.recordSuccess(key);
+        globalBudget.recordSuccess(address);
         startSession(account, startedAt, request, response);
         return noStore(account);
     }

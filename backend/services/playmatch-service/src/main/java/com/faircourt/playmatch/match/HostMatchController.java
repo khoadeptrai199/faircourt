@@ -1,5 +1,6 @@
 package com.faircourt.playmatch.match;
 
+import com.faircourt.common.audit.AuditLog;
 import com.faircourt.common.identity.CallerIdentity;
 import com.faircourt.common.web.ApiException;
 import com.faircourt.common.web.ErrorCode;
@@ -33,10 +34,16 @@ public class HostMatchController {
     public ResponseEntity<ConfirmMatchResponse> confirm(
             @PathVariable String gameId, CallerIdentity caller, @RequestBody(required = false) String body) {
         // Order of answers (design 3.1): 401 here, then 404 (game id), 403 and 400 (body) inside the command.
-        policy.requireAccount(caller);
+        CallerIdentity.Account account = policy.requireAccount(caller);
+        UUID id = parse(gameId);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .cacheControl(CacheControl.noStore())
-                .body(service.confirm(caller, parse(gameId), body));
+                .body(AuditLog.aroundCreatingTarget(
+                        AuditLog.Action.MATCH_CONFIRM,
+                        account.userId(),
+                        id,
+                        () -> service.confirm(caller, id, body),
+                        ConfirmMatchResponse::matchId));
     }
 
     /** A malformed game id is 404, like an unknown game. */

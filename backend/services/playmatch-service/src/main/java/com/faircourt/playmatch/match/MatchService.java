@@ -128,6 +128,15 @@ public class MatchService {
         return new ConfirmMatchResponse(matchId, game.nextMatchNo(), courtNo, MatchState.PLANNED);
     }
 
+    /** The game a match belongs to, for the audit line of start, finish and cancel; 404 for an unknown match. */
+    public UUID gameIdOf(UUID matchId) {
+        return jdbc.sql("SELECT game_id FROM play_match WHERE id = :matchId")
+                .param("matchId", matchId)
+                .query(UUID.class)
+                .optional()
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
+    }
+
     /** {@code PLANNED -> ACTIVE}; its players {@code ASSIGNED -> PLAYING} (Match lifecycle design 4). */
     @Transactional
     public HostMatchStateResponse start(CallerIdentity caller, UUID matchId) {

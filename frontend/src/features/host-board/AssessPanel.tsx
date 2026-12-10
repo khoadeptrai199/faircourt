@@ -23,6 +23,7 @@ export default function AssessPanel({
   saving,
   conflict,
   failed,
+  error,
   onRetry,
   onSave,
   onCancel,
@@ -31,6 +32,7 @@ export default function AssessPanel({
   saving: boolean
   conflict: boolean
   failed: boolean
+  error: unknown
   onRetry: () => void
   onSave: (body: RecordAssessment) => void
   onCancel: () => void
@@ -65,6 +67,7 @@ export default function AssessPanel({
           saving={saving}
           conflict={conflict}
           failed={failed}
+          error={error}
           onRetry={onRetry}
           onSave={onSave}
           onCancel={onCancel}
@@ -80,6 +83,7 @@ function AssessForm({
   saving,
   conflict,
   failed,
+  error,
   onRetry,
   onSave,
   onCancel,
@@ -89,6 +93,7 @@ function AssessForm({
   saving: boolean
   conflict: boolean
   failed: boolean
+  error: unknown
   onRetry: () => void
   onSave: (body: RecordAssessment) => void
   onCancel: () => void
@@ -178,7 +183,7 @@ function AssessForm({
         </p>
       )}
 
-      {failed && <ErrorBanner onRetry={onRetry} />}
+      {failed && <ErrorBanner error={error} onRetry={onRetry} />}
 
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={onCancel} disabled={saving}>

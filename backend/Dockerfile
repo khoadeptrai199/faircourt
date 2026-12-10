@@ -29,7 +29,7 @@ ARG MODULE
 RUN test -n "$MODULE" && mvn -B -q -DskipTests -pl services/${MODULE} -am package \
     && cp services/${MODULE}/target/${MODULE}.jar /workspace/app.jar
 
-FROM eclipse-temurin:25.0.5_8-jre-noble AS runtime
+FROM eclipse-temurin:25.0.5_8-jre-noble@sha256:23481dc33a759b79d62814ceb1ec27a0d1a84da9d7aab0609577427176fbb1b7 AS runtime
 WORKDIR /app
 COPY --from=build /workspace/app.jar /app/app.jar
 EXPOSE 8080

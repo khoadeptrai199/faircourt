@@ -1,5 +1,6 @@
 package com.faircourt.playmatch.game;
 
+import com.faircourt.common.audit.AuditLog;
 import com.faircourt.common.identity.CallerIdentity;
 import com.faircourt.playmatch.access.AccessPolicy;
 import jakarta.validation.Valid;
@@ -31,8 +32,12 @@ public class CreateGameController {
             CallerIdentity caller, @Valid @RequestBody CreateGameRequest request) {
         // Spring resolves every argument first, so a malformed body is 400 even without a token (same as the host
         // attendance route). Within this method the account check (401) runs before anything is written.
-        policy.requireAccount(caller);
-        CreateGameResponse created = service.create(caller, request);
+        CallerIdentity.Account account = policy.requireAccount(caller);
+        CreateGameResponse created = AuditLog.aroundCreatingGame(
+                AuditLog.Action.GAME_CREATE,
+                account.userId(),
+                () -> service.create(caller, request),
+                CreateGameResponse::gameId);
         return ResponseEntity.created(URI.create("/api/v1/host/games/" + created.gameId() + "/board"))
                 .cacheControl(CacheControl.noStore())
                 .body(created);

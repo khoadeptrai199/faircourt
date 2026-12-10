@@ -6,14 +6,15 @@
 # a host port; each service can be started, rebuilt and followed on its own (commands: planning/sprint01-public-read/service-split/design.md section 6).
 name: faircourt
 
-# Shared settings of the three database services (one database, one schema per service, one DB user: AD-12).
-# Each service's application.yaml holds the connection defaults (localhost:9093, user faircourt) so it also runs
-# outside Docker. Inside Docker we only override the address and hand over the password from .env (owner decision 2026-11-18).
+# Shared settings of the four database services (one database, one schema per service, two database roles per service:
+# fc_<service>_app for the datasource, fc_<service>_migrate for Flyway; Security baseline, OD-39, revises AD-12).
+# Each service's application.yaml holds the connection defaults (localhost:9093, its own role names) so it also runs
+# outside Docker. Inside Docker we only override the address and hand over the two passwords of the service from .env
+# (owner decision 2026-11-18). The usernames are written out per service below so the roles are visible in one place.
 x-db-service: &db-service
   environment: &db-env
     SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
-    SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
   depends_on:
     postgres:
       condition: service_healthy
@@ -28,11 +29,21 @@ x-db-service: &db-service
 
 services:
   postgres:
-    image: postgres:18.6-alpine3.24
+    image: postgres:18.6-alpine3.24@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Used only by postgres/init/02-service-roles.sh when the volume is first created (on an existing volume run
+      # ./scripts/db-roles.sh). Passwords of the per-service roles (Security baseline, OD-39).
+      FC_AUTH_APP_PASSWORD: ${FC_AUTH_APP_PASSWORD:?Set the FC_*_PASSWORD values in .env (copy them from .env.example)}
+      FC_AUTH_MIGRATE_PASSWORD: ${FC_AUTH_MIGRATE_PASSWORD:?Set the FC_*_PASSWORD values in .env}
+      FC_PLAYER_APP_PASSWORD: ${FC_PLAYER_APP_PASSWORD:?Set the FC_*_PASSWORD values in .env}
+      FC_PLAYER_MIGRATE_PASSWORD: ${FC_PLAYER_MIGRATE_PASSWORD:?Set the FC_*_PASSWORD values in .env}
+      FC_PLAYMATCH_APP_PASSWORD: ${FC_PLAYMATCH_APP_PASSWORD:?Set the FC_*_PASSWORD values in .env}
+      FC_PLAYMATCH_MIGRATE_PASSWORD: ${FC_PLAYMATCH_MIGRATE_PASSWORD:?Set the FC_*_PASSWORD values in .env}
+      FC_RATING_APP_PASSWORD: ${FC_RATING_APP_PASSWORD:?Set the FC_*_PASSWORD values in .env}
+      FC_RATING_MIGRATE_PASSWORD: ${FC_RATING_MIGRATE_PASSWORD:?Set the FC_*_PASSWORD values in .env}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-9093}:5432"
     volumes:
@@ -76,6 +87,10 @@ services:
         MODULE: auth-service
     environment:
       <<: *db-env
+      SPRING_DATASOURCE_USERNAME: fc_auth_app
+      SPRING_DATASOURCE_PASSWORD: ${FC_AUTH_APP_PASSWORD}
+      SPRING_FLYWAY_USER: fc_auth_migrate
+      SPRING_FLYWAY_PASSWORD: ${FC_AUTH_MIGRATE_PASSWORD}
       DEMO_HOST_EMAIL: ${DEMO_HOST_EMAIL}
       DEMO_PASSWORD: ${DEMO_PASSWORD}
       # Mail for the password reset codes (Password reset). Defaults = the local mail catcher below; for a real SMTP
@@ -99,7 +114,7 @@ services:
   # shows them at http://localhost:9094. SMTP (1025) is reachable only inside Compose. Image checked for linux/amd64 and
   # linux/arm64 on 2026-11-18 (docker buildx imagetools inspect axllent/mailpit:v1.33.1).
   mailpit:
-    image: axllent/mailpit:v1.33.1
+    image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
     ports:
       - "127.0.0.1:${MAILPIT_PORT:-9094}:8025"
     restart: unless-stopped
@@ -111,6 +126,12 @@ services:
       target: runtime
       args:
         MODULE: player-service
+    environment:
+      <<: *db-env
+      SPRING_DATASOURCE_USERNAME: fc_player_app
+      SPRING_DATASOURCE_PASSWORD: ${FC_PLAYER_APP_PASSWORD}
+      SPRING_FLYWAY_USER: fc_player_migrate
+      SPRING_FLYWAY_PASSWORD: ${FC_PLAYER_MIGRATE_PASSWORD}
 
   playmatch-service:
     <<: *db-service
@@ -121,6 +142,10 @@ services:
         MODULE: playmatch-service
     environment:
       <<: *db-env
+      SPRING_DATASOURCE_USERNAME: fc_playmatch_app
+      SPRING_DATASOURCE_PASSWORD: ${FC_PLAYMATCH_APP_PASSWORD}
+      SPRING_FLYWAY_USER: fc_playmatch_migrate
+      SPRING_FLYWAY_PASSWORD: ${FC_PLAYMATCH_MIGRATE_PASSWORD}
       # Guest check-in: playmatch-service calls these two services (Compose service names, private network).
       PLAYER_URL: ${PLAYER_URL:-http://player-service:8080}
       AUTH_URL: ${AUTH_URL:-http://auth-service:8080}
@@ -142,6 +167,10 @@ services:
         MODULE: rating-service
     environment:
       <<: *db-env
+      SPRING_DATASOURCE_USERNAME: fc_rating_app
+      SPRING_DATASOURCE_PASSWORD: ${FC_RATING_APP_PASSWORD}
+      SPRING_FLYWAY_USER: fc_rating_migrate
+      SPRING_FLYWAY_PASSWORD: ${FC_RATING_MIGRATE_PASSWORD}
       PLAYMATCH_URL: ${PLAYMATCH_URL:-http://playmatch-service:8080}
 
   frontend:
@@ -177,8 +206,16 @@ services:
       target: test
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/faircourt_test
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      # Each service's tests connect as that service's own roles (design D-6): its src/test/resources/config/application.yaml
+      # reads these passwords. The roles exist in faircourt_test after postgres/init/02-service-roles.sh or ./scripts/db-roles.sh.
+      FC_AUTH_APP_PASSWORD: ${FC_AUTH_APP_PASSWORD}
+      FC_AUTH_MIGRATE_PASSWORD: ${FC_AUTH_MIGRATE_PASSWORD}
+      FC_PLAYER_APP_PASSWORD: ${FC_PLAYER_APP_PASSWORD}
+      FC_PLAYER_MIGRATE_PASSWORD: ${FC_PLAYER_MIGRATE_PASSWORD}
+      FC_PLAYMATCH_APP_PASSWORD: ${FC_PLAYMATCH_APP_PASSWORD}
+      FC_PLAYMATCH_MIGRATE_PASSWORD: ${FC_PLAYMATCH_MIGRATE_PASSWORD}
+      FC_RATING_APP_PASSWORD: ${FC_RATING_APP_PASSWORD}
+      FC_RATING_MIGRATE_PASSWORD: ${FC_RATING_MIGRATE_PASSWORD}
       # Small pool per cached test context: the ITs share the Postgres container with the running dev stack
       # (five services hold their own pools); without this they hit "too many clients" (owner decision 2026-11-30).
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 3

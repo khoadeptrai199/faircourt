@@ -76,7 +76,7 @@ export default function FeedbackCard({
             return (
               <>
                 {answer.status === 'error' && (
-                  <ErrorBanner onRetry={answer.reset} />
+                  <ErrorBanner error={answer.error} onRetry={answer.reset} />
                 )}
                 <div className="flex flex-col gap-3 md:flex-row">
                   {FIT_OPTIONS.map((option) => (

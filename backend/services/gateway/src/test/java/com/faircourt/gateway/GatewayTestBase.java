@@ -25,7 +25,16 @@ import org.springframework.context.annotation.Primary;
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"spring.http.clients.read-timeout=1s", "logging.pattern.level=%5p [%X{requestId:-}]"})
+        properties = {
+            "spring.http.clients.read-timeout=1s",
+            "logging.pattern.level=%5p [%X{requestId:-}]",
+            // Many tests call from one address; the real limits are tested in RateLimitIT and GlobalLoginBudgetIT.
+            "faircourt.rate-limit.auth.limit=100000",
+            "faircourt.rate-limit.guest-check-in.limit=100000",
+            "faircourt.rate-limit.public-reads.limit=100000",
+            "faircourt.rate-limit.other.limit=100000",
+            "faircourt.rate-limit.failed-logins.limit=100000"
+        })
 @Import(GatewayTestBase.TestRoutes.class)
 abstract class GatewayTestBase {
 

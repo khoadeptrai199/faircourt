@@ -1,8 +1,15 @@
+import { errorKind } from '../api/errors'
 import { copy } from '../copy/en'
 import Button from './Button'
 
 // A failed request (including 503 when a service is down) with a Retry button (blueprint section 16).
-export default function ErrorBanner({ onRetry }: { onRetry: () => void }) {
+export default function ErrorBanner({
+  error,
+  onRetry,
+}: {
+  error?: unknown
+  onRetry: () => void
+}) {
   return (
     <div
       role="alert"
@@ -28,7 +35,9 @@ export default function ErrorBanner({ onRetry }: { onRetry: () => void }) {
           </svg>
         </span>
         <p className="text-lg font-extrabold text-error">
-          {copy.common.errorTitle}
+          {errorKind(error) === 'tooManyRequests'
+            ? copy.errors.tooManyRequests
+            : copy.common.errorTitle}
         </p>
       </div>
       <Button variant="secondary" onClick={onRetry} className="min-h-[52px]">

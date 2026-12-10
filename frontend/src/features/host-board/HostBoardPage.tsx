@@ -232,7 +232,10 @@ export default function HostBoardPage() {
               return (
                 <>
                   {board.refreshError !== null && (
-                    <ErrorBanner onRetry={refreshBoard} />
+                    <ErrorBanner
+                      error={board.refreshError}
+                      onRetry={refreshBoard}
+                    />
                   )}
                   <Board
                     board={board.data}
@@ -277,7 +280,9 @@ export default function HostBoardPage() {
                 case 404:
                   return <NotFound />
                 default:
-                  return <ErrorBanner onRetry={board.reload} />
+                  return (
+                    <ErrorBanner error={board.error} onRetry={board.reload} />
+                  )
               }
             default: {
               const unreachable: never = board
@@ -360,13 +365,13 @@ function Board({
   const assessView = (() => {
     switch (assess.status) {
       case 'conflict':
-        return { conflict: true, failed: false }
+        return { conflict: true, failed: false, error: null }
       case 'error':
-        return { conflict: false, failed: true }
+        return { conflict: false, failed: true, error: assess.error }
       case 'idle':
       case 'saving':
       case 'success':
-        return { conflict: false, failed: false }
+        return { conflict: false, failed: false, error: null }
       default: {
         const unreachable: never = assess
         return unreachable
@@ -408,7 +413,7 @@ function Board({
               </p>
             )
           case 'error':
-            return <ErrorBanner onRetry={onRefresh} />
+            return <ErrorBanner error={change.error} onRetry={onRefresh} />
           case 'idle':
           case 'saving':
           case 'success':
@@ -428,7 +433,7 @@ function Board({
               </p>
             )
           case 'error':
-            return <ErrorBanner onRetry={onRefresh} />
+            return <ErrorBanner error={matchChange.error} onRetry={onRefresh} />
           case 'idle':
           case 'saving':
           case 'success':
@@ -444,6 +449,7 @@ function Board({
         saving={assess.status === 'saving'}
         conflict={assessView.conflict}
         failed={assessView.failed}
+        error={assessView.error}
         onRetry={onAssessRetry}
         onSave={onAssessSave}
         onCancel={onAssessCancel}

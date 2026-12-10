@@ -1,0 +1,40 @@
+# Dependency vulnerability scan (Security baseline feature, owner approved 2026-12-10; ROADMAP L-31).
+#
+# OSV-Scanner reads the lock files in the repository (backend/pom.xml and its modules, frontend/package-lock.json)
+# and compares them with the OSV database. It runs on every pull request and once a week, so a vulnerability that
+# becomes known after a merge is still found.
+#
+# Two deliberate choices, both recorded in the feature's implement.md:
+#   * The reusable workflow is pinned by commit SHA, not by the tag the upstream documentation shows. A tag can be
+#     moved to other code; a commit SHA cannot (a hijacked action is exactly the attack this feature guards against).
+#   * SARIF upload to the Security tab is switched off (`upload-sarif: false`), so the scan needs no
+#     `security-events: write` permission and works the same whether the repository is public or private. A finding is
+#     reported by the job failing and by the scanner output in the job log.
+name: Dependency scan
+
+on:
+  pull_request:
+  schedule:
+    # Monday 05:30 UTC = 12:30 Asia/Ho_Chi_Minh.
+    - cron: "30 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: osv-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: OSV-Scanner
+    permissions:
+      contents: read
+    # google/osv-scanner-action v2.7.1 (tag v2.7.1 points at this commit; checked 2026-12-10).
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932
+    with:
+      scan-args: |-
+        --recursive
+        ./
+      upload-sarif: false
+      fail-on-vuln: true

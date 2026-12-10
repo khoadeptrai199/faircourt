@@ -307,6 +307,10 @@ export const copy = {
     signOut: 'Sign out',
     signedInAs: (email: string) => `Signed in as ${email}`,
   },
+  // Owner-approved with the Security baseline design (rate limit answers 429 on any route).
+  errors: {
+    tooManyRequests: 'Too many requests. Wait a moment and try again.',
+  },
   common: {
     backHome: 'Back to home',
     loading: 'Loading…',

@@ -220,7 +220,9 @@ export default function FindGamePage() {
                   )
                 }
                 case 'error':
-                  return <ErrorBanner onRetry={games.reload} />
+                  return (
+                    <ErrorBanner error={games.error} onRetry={games.reload} />
+                  )
                 default: {
                   const unreachable: never = games
                   return unreachable
