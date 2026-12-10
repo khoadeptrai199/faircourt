@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Sprint | S06 Acceptance |
-| Status | `IN_REVIEW` |
+| Status | `DONE` |
 | Blueprint | §17 ("Phone layout works at 320px+") |
 | Depends on | F08 (Create game; the "Games you host" list), F16 (Responsive + accessibility polish) |
-| Waiting for | Owner (Gate 3): confirm DONE |
+| Waiting for | — |
 | Suggested branch | `feature/long-title-overflow` |
-| Last updated | 2026-12-09 |
+| Last updated | 2026-12-10 |
 
 Docs: [design.md](design.md) · [implement.md](implement.md) · [review.md](review.md)
 
@@ -53,3 +53,4 @@ Found 2026-12-09 in the phone check of every page. Cause (measured): the list on
 | 2026-12-09 | Gate 2 (plan) approved by the owner ("duyệt kế hoạch, làm đi"): tasks T01–T07 and test cases TC-01…TC-07. Status IN_PROGRESS | conversation 2026-12-09 |
 | 2026-12-09 | Built T01–T07: only `HomePage.tsx` changed (2 lines); before 898>320, after no overflow at 320/375/768/1280; 46 phone page loads clean; PIPELINE OK. Status IN_REVIEW | [implement.md](implement.md) |
 | 2026-12-09 | Review: scope-guardian 3 low (stray text on implement.md line 1 and a missing newline fixed; one note accepted), privacy-reviewer no issues. Result PASSED; status stays IN_REVIEW, waiting for Gate 3 | [review.md](review.md) |
+| 2026-12-10 | Gate 3 (result): owner merged PR #32 and confirmed DONE ("merged, mark long title overflow done"). Status DONE; S06 closed again | conversation 2026-12-10 |
