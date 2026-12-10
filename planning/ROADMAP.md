@@ -1,7 +1,7 @@
 # FairCourt MVP roadmap
 
 Status: PROPOSED (2026-11-17; sprint plan rewritten the same day for microservices, OD-17). Sprint content follows the blueprint §17 build order; open decisions below need the owner.
-Progress (2026-12-07): sprints S00–S07 are `DONE` (board: [README.md](README.md)); only OD-12 is still open. Section 1 is the 2026-11-17 snapshot and is kept as history.
+Progress (2026-12-07): sprints S00–S07 are `DONE` (board: [README.md](README.md)); only OD-12 is still open. 2026-12-10: next steps after S07 planned in section 4.1 (later backlog L-29…L-40, decisions OD-32…OD-39, all decided except OD-38 which waits for a lawyer). Section 1 is the 2026-11-17 snapshot and is kept as history.
 Board: [README.md](README.md) · System design: [architecture/system-design.md](architecture/system-design.md)
 
 ## 1. Where the project is (repository scan, 2026-11-17)
@@ -106,6 +106,27 @@ flowchart LR
 
 F14 (host assessment) and F17 (CI) have few dependencies and can be pulled earlier if a sprint has room.
 
+### 4.1 Next after S07 (owner approved the order 2026-12-10)
+
+Discussion only so far: no feature folder, design or sprint exists yet. Each step becomes a feature through `/feature new` when it starts, and goes through the three gates as usual.
+
+| Order | Later backlog item | Why in this place |
+|---|---|---|
+| 1 | L-29 "Got a game link?" paste box | Small, depends on nothing |
+| 2 | L-31 Security baseline | Gate before any deployment |
+| 3 | L-32 Staging deployment (VPS in Vietnam, OD-32) | Learn deployment early, fake demo data only |
+| 4 | L-33 Public signup (email + emailed OTP) | Needed by steps 5 and 6 |
+| 5 | L-30 Find a game needs an account unless the game is Public | Needs signup |
+| 6 | L-34 Sign in with Google | Extends signup |
+| 7 | L-35 Legal readiness | Gate before a public launch |
+| 8 | L-36 Production launch + domain | After steps 2, 4 and 7 |
+| 9 | L-37 Two UX modes, one tap on court | Real users to test with |
+| 10 | L-38 Phone-number OTP | Needs OD-37 and OD-38 |
+| 11 | L-39 Kafka + notifications + performance | Goes with push notifications |
+| 12 | L-40 User guides | When the UX is stable |
+
+Research behind steps 2, 3, 7 and 8: local report "Bảo mật và triển khai FairCourt" (2026-12-10, `docs/reports/`, local-only and not in git, on the Windows machine). It is research, not legal advice; items marked UNVERIFIED there stay unverified.
+
 ## 5. Open decisions
 
 Each decision blocks only the features listed. "Recommended" is a proposal; nothing here is decided until the owner says so and it is logged in the feature's decision log (and in `CLAUDE.md` if project-wide).
@@ -143,6 +164,14 @@ Each decision blocks only the features listed. "Recommended" is a proposal; noth
 | OD-29 | Can the host turn "Show in Discovery" off / on after creating a game? | (a) yes, switch on the host board while open · (b) only at creation | **DECIDED 2026-12-01: (a)** (owner) | F22 |
 | OD-30 | Map library for the Discovery map (new npm package) | (a) Leaflet 1.9.4 used directly · (b) Leaflet + react-leaflet 5.0.0 (Hippocratic licence) · (c) MapLibre GL 6.20.0 · (d) no street map | **DECIDED 2026-12-02: (a)** Leaflet 1.9.4 used directly (owner) | F23 |
 | OD-31 | Map tile provider (the tile server sees the visitor's IP and viewed area) | (a) OpenStreetMap standard tiles, light use, attribution · (b) commercial free tier with API key · (c) own tiles | **DECIDED 2026-12-02: (a)** for local / pilot; move to (b) or (c) before a public launch (pre-deployment gate) (owner) | F23 |
+| OD-32 | Where do the staging and production servers run? Research 2026-12-10: under the Personal Data Protection Law 91/2025/QH15 (Art. 20) and Decree 356/2025 (Art. 17), keeping Vietnamese users' data on a foreign server counts as a cross-border transfer (impact dossier, Form 09, within 60 days, no small-business relief); four of eight international cables were down from 2026-08-25 | (a) a VPS in Vietnam · (b) a VPS in Singapore · (c) Singapore for staging with fake demo data only, Vietnam for production | **DECIDED 2026-12-10: (a)** server in Vietnam (owner). Provider and plan are chosen in the staging design (L-32) | L-32, L-36 |
+| OD-33 | Who may see a game in Find a game (list and map)? Owner 2026-12-10: Find a game needs an account, except games the host marks **Public** | (a) one choice with three levels: "Link only" / "Signed-in players" / "Everyone" · (b) two switches: "Show in Discovery" plus "Public" (Public only when Discovery is on) | **DECIDED 2026-12-10:** a Public flag exists and is **off by default**; shown as **(a)** one choice with three levels (owner approved the recommendation) | L-30 |
+| OD-34 | What does a visitor who is not signed in see on Find a game? | (a) only Public games, plus a line "Sign in to see more games" · (b) the whole page needs sign-in | **DECIDED 2026-12-10: (a)** (owner approved the recommendation; the exact copy is approved in the feature design) | L-30 |
+| OD-35 | Games already shown in Discovery before the Public flag exists | (a) they become "Signed-in players" (same as the new default) · (b) they keep showing to everyone (become Public) | **DECIDED 2026-12-10: (a)** (owner approved the recommendation), matches the default-off decision in OD-33 | L-30 |
+| OD-36 | How is "Sign in with Google" built? | (a) Spring Security OAuth2 Client in the gateway · (b) Keycloak (L-17) | **DECIDED 2026-12-10: (a)** in the gateway (owner approved the recommendation) | L-34 |
+| OD-37 | Channel for a phone-number OTP | (a) SMS brandname through a Vietnamese provider (needs carrier registration, probably a legal entity — not verified) · (b) Zalo ZNS (needs a verified Zalo Official Account and approved templates) · (c) Firebase Phone Auth (about USD 0.15 per SMS to Vietnam, partly verified 2026-12-10) · (d) later | **DECIDED 2026-12-10: (d) later** (owner approved the recommendation): choose the channel after the legal form (OD-38) is clear; NIST SP 800-63B Rev 4 lists SMS as a "restricted" authenticator | L-38 |
+| OD-38 | Legal form of the operator before a public launch | (a) stay an individual · (b) register a household business · (c) company | Open until a lawyer has answered (owner approved 2026-12-10: ask a lawyer first; questions in the local research report, see L-35). Law 91/2025 already applies to individuals; its small-business relief (Art. 38) does not name unregistered individuals (not verified) | L-35, L-36, L-38 |
+| OD-39 | One database user per service instead of one shared user (changes OD-17 / AD-12) | (a) one role per service with rights on its own schema only, plus a separate migration role · (b) keep one shared user | **DECIDED 2026-12-10: (a)** before the public launch (owner approved the recommendation): a broken-into service then cannot read other schemas. Revises the "one shared DB user" part of OD-17 / AD-12; AD-12 is updated in the Security baseline design | L-31 |
 
 ## 6. Later backlog (not scheduled)
 
@@ -178,6 +207,18 @@ Nothing here enters a sprint without an owner decision. IDs are stable.
 | L-26 | Slow down password spraying and credential stuffing across many emails: a per-source or global limit on `/auth/login` (needs a trusted way to know the client address behind the proxy, plus a decision on the denial-of-service trade-off of a global limit); also limit concurrent password checks in auth-service | Security review of Account login, 2026-11-18 |
 | L-27 | Map on a 320px phone: the zoom buttons (+/−) cover the marker in the top-left corner so it is hard to tap; move or space the controls | Phone check of every page, 2026-12-09 (owner chose later backlog, Long title overflow D-3) |
 | L-28 | Price on a 320px phone: "₫" sits alone on a second line ("Men 80.000 ₫ · Women 70.000" / "₫"); keep the amount and "₫" together | Phone check of every page, 2026-12-09 (owner chose later backlog, Long title overflow D-3) |
+| L-29 | "Got a game link?" on the home page becomes usable: tap it → a text box opens → the visitor pastes the host's link (or the short code) → "Open" goes to `/g/:publicCode`. Only the code is taken from the text; a link to another site shows an error (no open redirect). Frontend only; new copy needs approval | Owner 2026-12-10 (the panel is text only today) |
+| L-30 | Find a game needs an account, except games the host marks **Public** (OD-33…OD-35); the game link `/g/:code` and guest check-in stay open to everyone. Needs public signup (L-33) first, otherwise only seeded accounts could use Find a game | Owner 2026-12-10 |
+| L-31 | Security baseline before any deployment (target OWASP ASVS 5.0 level 1 plus selected level 2): HSTS and Content-Security-Policy at the proxy (CSP first as report-only), rate limit in two layers (proxy per IP + gateway) and a global failed-login budget across emails (absorbs L-26), trust forwarded client-IP headers only from the own proxy, audit log of host actions, CI scanning (Dependabot, OSV-Scanner), every GitHub Action pinned by commit SHA and images by digest (Trivy actions were compromised in March 2026, CVE-2026-33634), production Compose publishes only 80/443, secrets as files, encrypted off-site backups with a tested restore, one DB user per service (OD-39) | Owner 2026-12-10; research report 2026-12-10 |
+| L-32 | Staging deployment: VPS in Vietnam (OD-32), Caddy with automatic HTTPS, CD via GitHub Actions → GitHub Container Registry (images tagged by commit) → SSH → `docker compose pull && up -d`, backup before each deploy, fake demo data only. Owner learns by doing, step by step | Owner 2026-12-10 |
+| L-33 | Public signup with email and an emailed OTP (reuses the password-reset mail flow): same answer whether the email exists or not, account created only after the code is verified, password rules per NIST SP 800-63B Rev 4, consent to personal-data processing per purpose with proof stored (Law 91/2025, Decree 356/2025). Relates to L-11 (abuse controls) | Owner 2026-12-10 |
+| L-34 | Sign in with Google (OIDC) in the gateway (OD-36): account keyed on Google `sub`, never merged by email alone (account pre-hijacking); linking to an existing password account asks for that password. Google brand verification needs an own domain, a home page, a privacy policy link and a support email | Owner 2026-12-10 |
+| L-35 | Legal readiness before a public launch: privacy policy and terms (new copy), consent records, processing impact dossier (Form 10) unless exempt, 72-hour breach notice process, legal form (OD-38), lawyer questions from the local research report (`docs/reports/`, not in git, Windows machine). Check Decree 147/2024 again before chat, public profiles or comments (they may make the app a "social network": legal entity, phone verification, `.vn`, 2-year logs) and before ads or payment (e-commerce Law 122/2025, Advertising Law amended by 75/2025) | Owner 2026-12-10; research report 2026-12-10 |
+| L-36 | Production launch on a public domain: extends the pilot gate in L-01; domain (`.vn` or `.com`), SPF / DKIM / DMARC for OTP mail, a transactional mail provider, map tiles moved per OD-31. Needs L-31, L-33 and L-35 first | Owner 2026-12-10 |
+| L-37 | Two UX modes: off the court players browse freely; on the court the host does each step with one tap (Suggest, Confirm, Start, Finish; large buttons, little text; Undo for a few seconds instead of a confirm dialog — needs approval) and a player sees at a glance "Court 2, you are next". Starts with a tap count per main task on every existing page and mockups for approval. Relates to L-20 and L-25 | Owner 2026-12-10 |
+| L-38 | OTP by phone number, chosen by the user instead of email (OD-37), with SMS pumping defences: +84 only, limits per number / IP / device, growing resend delay, CAPTCHA, verified email first, watch codes verified ÷ codes sent | Owner 2026-12-10 |
+| L-39 | Kafka + notifications (push when a match starts, mail) together with performance work: load test, p95 latency, connection pools, query plans and indexes before any cache. Rate limiting does not wait for this (it is in L-31) | Owner 2026-12-10 |
+| L-40 | User guides: short first-use hints on each screen and a `/help` page for hosts and for players with screenshots; written after L-33 and L-37 so it does not need rewriting | Owner 2026-12-10 |
 
 ## 7. Risks
 
@@ -188,3 +229,5 @@ Nothing here enters a sprint without an owner decision. IDs are stable.
 | Double tap / two host tabs on confirm | Duplicate or half-written match | Session row lock + partial unique indexes + 409 (F10) |
 | Repo on `/mnt/d` under WSL | Slow file watching | Already handled with `VITE_USE_POLLING` and DevTools polling |
 | Research ideas creeping into the MVP | Scope growth | Later backlog only; `scope-guardian` review per feature |
+| A new feature changes the app's legal category (chat, public profiles or comments → "social network" under Decree 147/2024; ads; payment) | Licence, legal entity, phone verification, `.vn` and Vietnam hosting become mandatory | Legal check (L-35) in the design of any such feature, before Gate 1 |
+| A compromised GitHub Action or image steals CI secrets (tj-actions March 2025, Trivy March 2026) | Leaked deploy keys or database passwords | Pin actions by commit SHA and images by digest; least-privilege CI tokens (L-31) |
