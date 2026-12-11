@@ -24,7 +24,7 @@ Sprint created 2026-12-10 for step 2 of the approved order in [ROADMAP.md §4.1]
 3. The host approves a player and starts a match; `docker compose logs playmatch-service | grep audit` shows one line per action with the actor, the game and the request ID, and no names.
 4. The CI run shows the dependency-scan job and the "every action pinned by commit SHA" guard green; Dependabot has opened its first pull requests.
 5. `psql` as the `playmatch` application role can read `playmatch.game` and is refused on `auth.app_user`.
-6. Open `https://staging.<domain>/` on a phone: padlock, the app loads, the demo host logs in with the staging demo password and runs the §0 demo.
+6. Open `https://<server IP>/` on a phone (no domain yet, owner decision 2026-12-11): padlock, the app loads, the demo host logs in with the staging demo password and runs the §0 demo.
 7. Merge a small change to `main`: CI goes green, the "Deploy staging" run pushes the images and deploys; `deployed.log` on the server shows the new commit; dispatching the previous commit rolls back.
 8. On the server, `restore-test.sh` on the latest dump prints equal row counts for every table.
 

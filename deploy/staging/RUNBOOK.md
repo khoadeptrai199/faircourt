@@ -4,8 +4,12 @@ Staging deployment feature (design: `planning/sprint08-hardening/staging-deploym
 The owner runs these steps; Claude never receives a server password, private key or application secret. After each
 step, paste the output of its **Check** block into the conversation (it shows no secret).
 
-Placeholders: `<host>` = the server's IPv4 address, `<domain>` = the product domain, `<you>` = your sudo user name,
-`<sha>` = a full 40-character commit SHA on `main`.
+Placeholders: `<host>` = the server's IPv4 address, `<you>` = your sudo user name, `<sha>` = a full 40-character
+commit SHA on `main`.
+
+Staging has no domain for now (owner decision 2026-12-11): the site is `https://<host>/` with a Let's Encrypt
+certificate for the IP address. When a domain is bought later, set `STAGING_HOST` to the host name, add a DNS `A`
+record to `<host>`, and recreate the web container (step 10); nothing else changes.
 
 Never run `docker compose down -v` on the server: it deletes the database (design §5.7, owner hard rule 3).
 
@@ -19,10 +23,10 @@ On the VinaHost Cheap-SSD4 order page (decision D-1), check and note in the conv
 - The data-centre city (must be in Vietnam, OD-32).
 - What an individual has to provide to sign up.
 
-Buy the domain (decision D-2) and create one DNS record: `A staging.<domain> → <host>`. No `AAAA` record (the stack
-is set up for IPv4 only).
+No domain to buy (owner decision 2026-12-11). The server needs a public IPv4 address that stays the same (the
+certificate is issued for it).
 
-**Check** (from WSL): `dig +short staging.<domain> A` prints `<host>`.
+**Check:** the order confirmation shows one fixed public IPv4 address; note it in the conversation as `<host>`.
 
 ## 1. First login and a named sudo user
 
@@ -195,7 +199,7 @@ sudo install -m 644 -o root -g root compose.yaml /opt/faircourt/compose.yaml
 sudo install -m 755 -o root -g root deploy.sh backup.sh restore-test.sh /opt/faircourt/
 sudo install -m 755 -o root -g root 02-service-roles.sh /opt/faircourt/initdb/02-service-roles.sh
 sudo install -m 640 -o deploy -g deploy env.example /opt/faircourt/.env
-sudo -u deploy nano /opt/faircourt/.env      # STAGING_HOST=staging.<domain>, IMAGE_TAG=<sha>, uncomment ACME_CA
+sudo -u deploy nano /opt/faircourt/.env      # STAGING_HOST=<host>, IMAGE_TAG=<sha>, uncomment ACME_CA
 rm compose.yaml env.example deploy.sh backup.sh restore-test.sh 02-service-roles.sh
 ```
 
@@ -235,9 +239,9 @@ sudo -u deploy docker compose up -d --wait --wait-timeout 300
 sudo -u deploy docker compose ps
 ```
 
-**Check:** all seven containers `healthy`; from WSL `curl -sk -o /dev/null -w '%{http_code}\n' https://staging.<domain>/`
-→ `200`, and `echo | openssl s_client -connect staging.<domain>:443 -servername staging.<domain> 2>/dev/null | grep issuer`
-names a Let's Encrypt **staging** issuer.
+**Check:** all seven containers `healthy`; from WSL `curl -sk -o /dev/null -w '%{http_code}\n' https://<host>/`
+→ `200`, and `echo | openssl s_client -connect <host>:443 2>/dev/null | openssl x509 -noout -issuer -enddate`
+names a Let's Encrypt **staging** issuer (`(STAGING)` in the name) with an end date about 6 days ahead.
 
 Then switch to the real certificate:
 
@@ -247,6 +251,18 @@ cd /opt/faircourt && sudo -u deploy docker compose up -d --wait web
 ```
 
 **Check:** the `issuer` line now names Let's Encrypt (not staging); the browser shows a padlock without warnings.
+
+**If no Let's Encrypt certificate comes** (the web log `sudo -u deploy docker compose logs web` shows the order
+failing; paste the error lines into the conversation): use the fallback (owner decision 2026-12-11), Caddy's own
+certificate. It is still HTTPS, but each browser shows a warning once that you accept.
+
+```bash
+echo 'TLS_ISSUER=internal' | sudo -u deploy tee -a /opt/faircourt/.env
+cd /opt/faircourt && sudo -u deploy docker compose up -d --wait web
+```
+
+**Check:** the `issuer` line names `Caddy Local Authority`. To try Let's Encrypt again later, delete the
+`TLS_ISSUER` line and recreate the web container the same way.
 
 From now on every deploy goes through `deploy.sh` (it needs the running database for its dump first).
 

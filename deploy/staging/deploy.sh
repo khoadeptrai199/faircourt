@@ -48,11 +48,14 @@ compose pull --quiet --policy missing
 log "starting (waits for every health check, at most 5 minutes)"
 compose up -d --remove-orphans --wait --wait-timeout 300
 
-# Smoke check through Caddy, with the real host name and certificate (127.0.0.1 = this server).
-# SMOKE_PORT / SMOKE_INSECURE exist only for the local dry run (loopback port, Caddy's internal certificate).
+# Smoke check through Caddy, with the real address or host name and its certificate (127.0.0.1 = this server).
+# --connect-to works for an IP address as well as a host name. With TLS_ISSUER=internal (fallback certificate) the
+# certificate is not publicly trusted, so it is not checked. SMOKE_PORT / SMOKE_INSECURE exist only for the local
+# dry run (loopback port, Caddy's internal certificate).
 port="${SMOKE_PORT:-443}"
-curl_opts=(--silent --show-error --fail --max-time 15 --resolve "${staging_host}:${port}:127.0.0.1")
-if [ "${SMOKE_INSECURE:-}" = 1 ]; then
+curl_opts=(--silent --show-error --fail --max-time 15 --connect-to "${staging_host}:${port}:127.0.0.1:${port}")
+tls_issuer="$(grep -E '^TLS_ISSUER=' .env | tail -n 1 | cut -d= -f2- || true)"
+if [ "${SMOKE_INSECURE:-}" = 1 ] || [ "$tls_issuer" = internal ]; then
   curl_opts+=(--insecure)
 fi
 base="https://${staging_host}:${port}"

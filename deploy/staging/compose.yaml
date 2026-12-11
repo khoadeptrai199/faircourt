@@ -181,9 +181,11 @@ services:
   web:
     image: ${IMAGE_REGISTRY:-ghcr.io/khoadeptrai199}/faircourt-web:${IMAGE_TAG:?Set IMAGE_TAG to a commit SHA}
     environment:
-      STAGING_HOST: ${STAGING_HOST:?Set STAGING_HOST, e.g. staging.example.vn}
+      STAGING_HOST: ${STAGING_HOST:?Set STAGING_HOST to the server's IPv4 address (or later a host name)}
       # Let's Encrypt production unless .env sets ACME_CA (first runs only: the staging CA, RUNBOOK.md).
       ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+      # acme = Let's Encrypt certificate (default); internal = Caddy's own certificate, the fallback (Caddyfile).
+      TLS_ISSUER: ${TLS_ISSUER:-acme}
     ports:
       - "80:80"
       - "443:443"
