@@ -1,0 +1,251 @@
+# FairCourt staging stack (Staging deployment feature, design 5.2). Lives on the server as /opt/faircourt/compose.yaml
+# next to a .env with non-secret values (template: env.example) and the secrets folder. Nothing is built here: every
+# image is pulled from the registry by the commit SHA in IMAGE_TAG.
+#
+# This is a separate file, not an overlay of the local compose.yaml, so no local-only setting (ports 9090-9094, JDWP,
+# Mailpit, test and tool profiles, source bind mounts) can reach the server by accident. Local development does not use
+# this file.
+#
+#   docker compose pull && docker compose up -d --wait     # what deploy.sh does, after a database dump
+#   docker compose ps
+#   NEVER: docker compose down -v                          # deletes the database (design 5.7)
+name: faircourt
+
+# The four database services share these settings. Each connects with its own two database roles (Security baseline,
+# OD-39): passwords come only from secret files mounted at /run/secrets/<property name> and read by Spring's configtree
+# import, never from environment variables.
+x-java-service: &java-service
+  # Non-root user, read-only root filesystem, no Linux capabilities, no privilege escalation (OWASP Docker cheat sheet).
+  user: "10001:10001"
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  # Starting value from the design; the final value is the peak measured under load + 30 % (implement.md, T02).
+  mem_limit: 512m
+  healthcheck:
+    # The JRE image has no curl/wget; bash /dev/tcp checks the health endpoint for "UP" (same as compose.yaml).
+    test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
+    interval: 10s
+    timeout: 5s
+    retries: 30
+    start_period: 60s
+  restart: unless-stopped
+  networks: [internal]
+
+x-java-env: &java-env
+  # Heap and other JVM memory scale with the container limit above.
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60"
+
+x-db-env: &db-env
+  <<: *java-env
+  # "staging" turns on the demo seed with fake data and a demo password that has no default (decision D-5).
+  SPRING_PROFILES_ACTIVE: staging
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/faircourt
+
+services:
+  postgres:
+    image: postgres:18.6-alpine3.24@sha256:9ba53c7d41ea093baf5c1ba635ba5434c4f979880527d49bb7d9237d3193085b
+    environment:
+      POSTGRES_DB: faircourt
+      POSTGRES_USER: faircourt
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      # Read by the role script (02-service-roles.sh) when the volume is first created.
+      FC_AUTH_APP_PASSWORD_FILE: /run/secrets/fc_auth_app_password
+      FC_AUTH_MIGRATE_PASSWORD_FILE: /run/secrets/fc_auth_migrate_password
+      FC_PLAYER_APP_PASSWORD_FILE: /run/secrets/fc_player_app_password
+      FC_PLAYER_MIGRATE_PASSWORD_FILE: /run/secrets/fc_player_migrate_password
+      FC_PLAYMATCH_APP_PASSWORD_FILE: /run/secrets/fc_playmatch_app_password
+      FC_PLAYMATCH_MIGRATE_PASSWORD_FILE: /run/secrets/fc_playmatch_migrate_password
+      FC_RATING_APP_PASSWORD_FILE: /run/secrets/fc_rating_app_password
+      FC_RATING_MIGRATE_PASSWORD_FILE: /run/secrets/fc_rating_migrate_password
+    secrets:
+      - postgres_password
+      - fc_auth_app_password
+      - fc_auth_migrate_password
+      - fc_player_app_password
+      - fc_player_migrate_password
+      - fc_playmatch_app_password
+      - fc_playmatch_migrate_password
+      - fc_rating_app_password
+      - fc_rating_migrate_password
+    volumes:
+      # PostgreSQL 18 images keep data under /var/lib/postgresql/18/docker; mount the parent.
+      - pgdata:/var/lib/postgresql
+      # Only the role script: staging has no test database (01-create-test-db.sql is local only).
+      - ./initdb/02-service-roles.sh:/docker-entrypoint-initdb.d/02-service-roles.sh:ro
+    # No published port: admin access is `docker compose exec postgres psql ...` over SSH (design 4).
+    # Capabilities stay at the image default: its entrypoint switches user at start (design 5.2).
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U faircourt -d faircourt"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    networks: [internal]
+
+  # The only backend component Caddy reaches. It sits on both networks: "edge" towards Caddy, "internal" towards the
+  # services. It believes X-Forwarded-For only from the edge subnet, i.e. from Caddy (AC-05).
+  gateway:
+    <<: *java-service
+    image: ${IMAGE_REGISTRY:-ghcr.io/khoadeptrai199}/faircourt-gateway:${IMAGE_TAG:?Set IMAGE_TAG to a commit SHA}
+    environment:
+      <<: *java-env
+      COOKIE_SECURE: "true"
+      SESSION_COOKIE_NAME: __Host-fc_sid
+      GUEST_COOKIE_NAME: __Host-fc_guest
+      FAIRCOURT_SECURITY_TRUSTEDPROXIES: 172.28.10.0/28
+    secrets:
+      - source: internal_token_secret
+        target: INTERNAL_TOKEN_SECRET
+    networks: [edge, internal]
+
+  auth-service:
+    <<: *java-service
+    image: ${IMAGE_REGISTRY:-ghcr.io/khoadeptrai199}/faircourt-auth-service:${IMAGE_TAG:?Set IMAGE_TAG to a commit SHA}
+    environment:
+      <<: *db-env
+      SPRING_DATASOURCE_USERNAME: fc_auth_app
+      SPRING_FLYWAY_USER: fc_auth_migrate
+      DEMO_HOST_EMAIL: host@faircourt.local
+      # No mail on staging (decision D-9): a name that never resolves (.invalid is reserved), so a reset request is
+      # answered as always and the send fails in the background, logged by error type only.
+      MAIL_HOST: mail.invalid
+    secrets:
+      - source: fc_auth_app_password
+        target: spring.datasource.password
+      - source: fc_auth_migrate_password
+        target: spring.flyway.password
+      - source: demo_password
+        target: DEMO_PASSWORD
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  player-service:
+    <<: *java-service
+    image: ${IMAGE_REGISTRY:-ghcr.io/khoadeptrai199}/faircourt-player-service:${IMAGE_TAG:?Set IMAGE_TAG to a commit SHA}
+    environment:
+      <<: *db-env
+      SPRING_DATASOURCE_USERNAME: fc_player_app
+      SPRING_FLYWAY_USER: fc_player_migrate
+    secrets:
+      - source: fc_player_app_password
+        target: spring.datasource.password
+      - source: fc_player_migrate_password
+        target: spring.flyway.password
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  playmatch-service:
+    <<: *java-service
+    image: ${IMAGE_REGISTRY:-ghcr.io/khoadeptrai199}/faircourt-playmatch-service:${IMAGE_TAG:?Set IMAGE_TAG to a commit SHA}
+    environment:
+      <<: *db-env
+      SPRING_DATASOURCE_USERNAME: fc_playmatch_app
+      SPRING_FLYWAY_USER: fc_playmatch_migrate
+    secrets:
+      - source: fc_playmatch_app_password
+        target: spring.datasource.password
+      - source: fc_playmatch_migrate_password
+        target: spring.flyway.password
+      - source: internal_token_secret
+        target: INTERNAL_TOKEN_SECRET
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  rating-service:
+    <<: *java-service
+    image: ${IMAGE_REGISTRY:-ghcr.io/khoadeptrai199}/faircourt-rating-service:${IMAGE_TAG:?Set IMAGE_TAG to a commit SHA}
+    environment:
+      <<: *db-env
+      SPRING_DATASOURCE_USERNAME: fc_rating_app
+      SPRING_FLYWAY_USER: fc_rating_migrate
+    secrets:
+      - source: fc_rating_app_password
+        target: spring.datasource.password
+      - source: fc_rating_migrate_password
+        target: spring.flyway.password
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Caddy: HTTPS certificate, the built web app, /api/* to the gateway. The only container with published ports (AC-02).
+  web:
+    image: ${IMAGE_REGISTRY:-ghcr.io/khoadeptrai199}/faircourt-web:${IMAGE_TAG:?Set IMAGE_TAG to a commit SHA}
+    environment:
+      STAGING_HOST: ${STAGING_HOST:?Set STAGING_HOST, e.g. staging.example.vn}
+      # Let's Encrypt production unless .env sets ACME_CA (first runs only: the staging CA, RUNBOOK.md).
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # Certificates and the ACME account must survive restarts, or Let's Encrypt limits are hit.
+      - caddy_data:/data
+      - caddy_config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    healthcheck:
+      # Caddy's admin endpoint listens only inside the container (localhost:2019).
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      gateway:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [edge]
+
+networks:
+  # Caddy and the gateway only. Fixed subnet = the gateway's trusted proxy range above.
+  edge:
+    ipam:
+      config:
+        - subnet: 172.28.10.0/28
+  # Gateway, services and Postgres. Not reachable from outside the server.
+  internal: {}
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
+
+# One file per secret in SECRETS_DIR (default ./secrets next to this file), generated on the server with
+# `openssl rand -base64 48` and never committed or sent through GitHub (design 5.1, RUNBOOK.md). Each container gets only
+# the secrets it uses; inside the container they appear under /run/secrets/.
+secrets:
+  postgres_password:
+    file: ${SECRETS_DIR:-./secrets}/postgres_password
+  fc_auth_app_password:
+    file: ${SECRETS_DIR:-./secrets}/fc_auth_app_password
+  fc_auth_migrate_password:
+    file: ${SECRETS_DIR:-./secrets}/fc_auth_migrate_password
+  fc_player_app_password:
+    file: ${SECRETS_DIR:-./secrets}/fc_player_app_password
+  fc_player_migrate_password:
+    file: ${SECRETS_DIR:-./secrets}/fc_player_migrate_password
+  fc_playmatch_app_password:
+    file: ${SECRETS_DIR:-./secrets}/fc_playmatch_app_password
+  fc_playmatch_migrate_password:
+    file: ${SECRETS_DIR:-./secrets}/fc_playmatch_migrate_password
+  fc_rating_app_password:
+    file: ${SECRETS_DIR:-./secrets}/fc_rating_app_password
+  fc_rating_migrate_password:
+    file: ${SECRETS_DIR:-./secrets}/fc_rating_migrate_password
+  internal_token_secret:
+    file: ${SECRETS_DIR:-./secrets}/internal_token_secret
+  demo_password:
+    file: ${SECRETS_DIR:-./secrets}/demo_password

@@ -1,0 +1,58 @@
+# Caddy configuration of the staging web image (Staging deployment feature, design 5.3).
+# Caddy is the only container with published ports: it gets the HTTPS certificate automatically, redirects HTTP to
+# HTTPS, serves the built web app and forwards /api/* to the gateway. Everything else (actuator, services, Postgres)
+# is not reachable from outside.
+#
+# STAGING_HOST comes from the environment (deploy/staging/.env), e.g. staging.example.vn.
+# Incoming X-Forwarded-For headers are ignored by Caddy by default (no trusted_proxies set here), so the gateway only
+# ever sees the address Caddy itself observed; the gateway trusts that header only from Caddy's network.
+
+{
+	# Certificate authority. Default: Let's Encrypt production (AC-01 needs a publicly trusted certificate). For the very
+	# first runs on a new server, ACME_CA in deploy/staging/.env points at the Let's Encrypt staging CA, so mistakes do
+	# not use up the production limits; then the line is removed and the web container recreated (RUNBOOK.md).
+	# Names such as "localhost" always get Caddy's own internal certificate instead.
+	acme_ca {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+}
+
+{$STAGING_HOST} {
+	encode zstd gzip
+
+	# On every answer, also the ones the gateway produced (defer = applied after the proxied headers are in).
+	# HSTS is sent only here; the gateway setting faircourt.security.hsts stays false (decision D-11).
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Robots-Tag "noindex, nofollow"
+		defer
+	}
+
+	# The API: the gateway adds its own security headers (Security baseline 5.1) and Cache-Control: no-store.
+	handle /api/* {
+		reverse_proxy gateway:8080
+	}
+
+	# The web app. Headers as in the Security baseline: CSP text 5.2 (report-only until the owner's browser pass shows
+	# no violation, then renamed to Content-Security-Policy), the other page headers 5.1.
+	handle {
+		root * /srv
+
+		header {
+			Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+			Cross-Origin-Opener-Policy same-origin
+			Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()"
+		}
+
+		# Built files under /assets/ carry a content hash in their name, so the browser may keep them; everything else
+		# (index.html above all) is checked again on every load, so a deploy is seen at once.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@notAssets not path /assets/*
+		header @notAssets Cache-Control "no-cache"
+
+		# Deep links such as /g/<code> are routes of the app: answer them with index.html.
+		try_files {path} /index.html
+		file_server
+	}
+}

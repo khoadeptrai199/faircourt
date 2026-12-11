@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Deploy one commit to staging (Staging deployment feature, design 5.5).
+#
+# The only command the CI deploy key may run: its line in ~deploy/.ssh/authorized_keys starts with
+#   command="/opt/faircourt/deploy.sh",restrict
+# so whatever the client asks for arrives here in SSH_ORIGINAL_COMMAND and is checked, never executed.
+# By hand on the server (first deploys, rollback without GitHub):  /opt/faircourt/deploy.sh <40-character commit SHA>
+#
+# Steps: refuse anything that is not one commit SHA -> database dump (stop if it fails) -> IMAGE_TAG=<sha> in .env ->
+# pull -> up (waits until every container is healthy) -> smoke check through Caddy -> deployed.log.
+# No automatic rollback and no retry: on failure the run is red and the owner decides (dispatch the previous SHA).
+set -euo pipefail
+
+FAIRCOURT_DIR="${FAIRCOURT_DIR:-/opt/faircourt}"
+
+requested="${SSH_ORIGINAL_COMMAND-${1-}}"
+if ! [[ "$requested" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "deploy.sh: refused. Expected exactly one commit SHA (40 lowercase hex characters) and nothing else." >&2
+  exit 2
+fi
+sha="$requested"
+
+cd "$FAIRCOURT_DIR"
+compose() { docker compose --project-directory "$FAIRCOURT_DIR" "$@"; }
+log() { printf '[deploy %s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
+
+staging_host="$(grep -E '^STAGING_HOST=' .env | tail -n 1 | cut -d= -f2-)"
+if [ -z "$staging_host" ]; then
+  echo "deploy.sh: STAGING_HOST is missing in $FAIRCOURT_DIR/.env" >&2
+  exit 1
+fi
+
+log "commit $sha: database dump first"
+"$FAIRCOURT_DIR/backup.sh" pre-deploy "$sha"
+
+log "setting IMAGE_TAG"
+if grep -qE '^IMAGE_TAG=' .env; then
+  sed -i -E "s/^IMAGE_TAG=.*/IMAGE_TAG=$sha/" .env
+else
+  printf 'IMAGE_TAG=%s\n' "$sha" >> .env
+fi
+
+# A tag is one commit and never changes, so an image already on the server (e.g. a rollback) is not pulled again.
+log "pulling images"
+compose pull --quiet --policy missing
+
+# --remove-orphans stops containers of services no longer in the file; it deletes no volume.
+log "starting (waits for every health check, at most 5 minutes)"
+compose up -d --remove-orphans --wait --wait-timeout 300
+
+# Smoke check through Caddy, with the real host name and certificate (127.0.0.1 = this server).
+# SMOKE_PORT / SMOKE_INSECURE exist only for the local dry run (loopback port, Caddy's internal certificate).
+port="${SMOKE_PORT:-443}"
+curl_opts=(--silent --show-error --fail --max-time 15 --resolve "${staging_host}:${port}:127.0.0.1")
+if [ "${SMOKE_INSECURE:-}" = 1 ]; then
+  curl_opts+=(--insecure)
+fi
+base="https://${staging_host}:${port}"
+log "smoke check $base"
+# Bodies are read in full first: grep -q in a pipe could stop curl early and fail the pipe under pipefail.
+page="$(curl "${curl_opts[@]}" "$base/")" || page=""
+if [[ "$page" != *'<div id="root">'* ]]; then
+  echo "deploy.sh: smoke check failed: / did not answer with the app" >&2
+  exit 1
+fi
+csrf="$(curl "${curl_opts[@]}" "$base/api/v1/auth/csrf")" || csrf=""
+if [[ "$csrf" != *'"token"'* ]]; then
+  echo "deploy.sh: smoke check failed: /api/v1/auth/csrf did not answer" >&2
+  exit 1
+fi
+
+printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$sha" >> "$FAIRCOURT_DIR/deployed.log"
+log "deployed $sha"
