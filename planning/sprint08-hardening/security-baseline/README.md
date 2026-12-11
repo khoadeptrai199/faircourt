@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Sprint | S08 Deployment readiness |
-| Status | `IN_REVIEW` |
+| Status | `DONE` |
 | Blueprint | §0 (CSRF stays on, cookie flags, no shortcuts for the demo), §7, §12, §13, §15 |
 | Depends on | F03 (account login), F06/F07 (host routes), F17/F24 (CI) |
-| Waiting for | Gate 3: the owner reviews the result and commits |
+| Waiting for | — |
 | Suggested branch | `feature/security-baseline` |
-| Last updated | 2026-12-10 |
+| Last updated | 2026-12-11 |
 
 Docs: [design.md](design.md) · implement.md · review.md (added when each phase starts)
 
@@ -75,3 +75,4 @@ All closed at Gate 1 (2026-12-10, owner approved every recommendation in design.
 | 2026-12-10 | Gate 1 (spec) approved by the owner: design.md as written, including D-1…D-7 as recommended, the new CI action (OSV-Scanner, SHA pinned at implementation), the new `.env` keys, the new copy string, the sprint S08 name and the placement of this feature in it, and the revision of AD-12 to one application role plus one migration role per service | Owner, 2026-12-10 ("duyệt hết như đề xuất") |
 | 2026-12-10 | Gate 2 (plan) approved by the owner: tasks T01…T31 and test cases TC-01…TC-22 in implement.md as written; implementation started on branch `feature/security-baseline` | Owner, 2026-12-10 ("duyệt gate 2, bắt đầu implement") |
 | 2026-12-10 | Build loop finished: all tasks done, scope and privacy reviews run, their findings fixed or recorded; feature set to `IN_REVIEW` for Gate 3 | Claude, 2026-12-10 |
+| 2026-12-11 | Gate 3 (result): the owner merged PR #36 (merge commit `5d19562` on `main`; CI backend, frontend and guards green on `5261dd1` and on the merge) and asked to mark the feature done. Status DONE. The pre-deployment items in review.md §3 are carried into Staging deployment (F28) | Owner, 2026-12-11 ("đánh dấu F27 DONE") |

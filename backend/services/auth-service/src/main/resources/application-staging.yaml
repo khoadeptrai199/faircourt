@@ -1,0 +1,9 @@
+# Staging profile only (SPRING_PROFILES_ACTIVE=staging on the staging server; Staging deployment, decision D-5).
+# Turns on the same fake demo seed as the local profile, but the demo password has NO default: it must come from the
+# secret file /run/secrets/DEMO_PASSWORD (configtree import in application.yaml) or the DEMO_PASSWORD environment
+# variable, otherwise startup fails. So the public local demo password can never be the password on a server.
+# Never enable this profile in production.
+faircourt:
+  seed:
+    host-email: "${DEMO_HOST_EMAIL:host@faircourt.local}"
+    password: "${DEMO_PASSWORD}"

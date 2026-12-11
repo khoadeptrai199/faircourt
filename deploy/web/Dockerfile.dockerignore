@@ -1,0 +1,9 @@
+# Build context of deploy/web/Dockerfile is the repository root. Send only what the image needs: the frontend source
+# (without host-built node_modules or dist) and the Caddyfile. Never .env, .git or backend sources.
+*
+!frontend/
+!deploy/web/Caddyfile
+frontend/node_modules
+frontend/dist
+frontend/.env
+frontend/.env.*

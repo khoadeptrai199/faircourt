@@ -37,7 +37,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  * No listed demo games are seeded (owner, Gate 2).
  */
 @Component
-@Profile("local")
+// "staging" (Staging deployment, decision D-5): same fake demo data on the staging server; there the demo password has
+// no
+// default and comes from a secret file (auth-service application-staging.yaml).
+@Profile({"local", "staging"})
 public class LocalDemoSeeder implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(LocalDemoSeeder.class);

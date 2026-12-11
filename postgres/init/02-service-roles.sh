@@ -13,7 +13,8 @@
 #     /docker-entrypoint-initdb.d once, in name order, after 01-create-test-db.sql);
 #   * by hand on a database that already exists: `./scripts/db-roles.sh` runs this same file inside the container.
 #
-# Passwords come from the environment (.env locally, secret files or the deployment's environment on a server).
+# Passwords come from the environment (.env locally). On a server each can instead come from a file named by
+# FC_<SERVICE>_<APP|MIGRATE>_PASSWORD_FILE (secret files, Staging deployment design 4).
 # The old `faircourt` user keeps all its rights, so the change can be undone by putting the old user name back in
 # compose.yaml.
 set -euo pipefail
@@ -33,7 +34,19 @@ password_for() {
   local kind_upper
   kind_upper="$(printf '%s' "$2" | tr '[:lower:]' '[:upper:]')"
   local variable="FC_${service_upper}_${kind_upper}_PASSWORD"
-  printf '%s' "${!variable:-}"
+  local file_variable="${variable}_FILE"
+  # The plain variable wins (local .env). Otherwise <variable>_FILE names a file that holds the password, e.g. a secret
+  # file mounted at /run/secrets/ on a server (Staging deployment, design 4); trailing newlines are dropped, as the
+  # Postgres image does for POSTGRES_PASSWORD_FILE.
+  if [ -n "${!variable:-}" ]; then
+    printf '%s' "${!variable}"
+  elif [ -n "${!file_variable:-}" ]; then
+    if [ ! -r "${!file_variable}" ]; then
+      echo "${file_variable} points to ${!file_variable}, which cannot be read" >&2
+      exit 1
+    fi
+    printf '%s' "$(< "${!file_variable}")"
+  fi
 }
 
 sql_for_database() {
@@ -51,7 +64,7 @@ sql_for_database() {
     app_password="$(password_for "$service" app)"
 
     if [ -z "$migrate_password" ] || [ -z "$app_password" ]; then
-      echo "FC_${service}_MIGRATE_PASSWORD and FC_${service}_APP_PASSWORD must be set" >&2
+      echo "FC_${service}_MIGRATE_PASSWORD and FC_${service}_APP_PASSWORD (or their *_FILE variants) must be set" >&2
       exit 1
     fi
 

@@ -31,9 +31,17 @@ required=(
   FC_PLAYMATCH_APP_PASSWORD FC_PLAYMATCH_MIGRATE_PASSWORD
   FC_RATING_APP_PASSWORD FC_RATING_MIGRATE_PASSWORD
 )
+# Each password may instead be given as <name>_FILE: the path, inside the Postgres container, of a file holding it
+# (secret files; Staging deployment design 4). The role script reads the file.
 missing=()
+pass_through=()
 for name in "${required[@]}"; do
-  if [ -z "${!name:-}" ]; then
+  file_name="${name}_FILE"
+  if [ -n "${!name:-}" ]; then
+    pass_through+=(-e "$name")
+  elif [ -n "${!file_name:-}" ]; then
+    pass_through+=(-e "$file_name")
+  else
     missing+=("$name")
   fi
 done
@@ -48,9 +56,5 @@ if ! docker compose ps --status running --services | grep -qx postgres; then
   exit 1
 fi
 
-docker compose exec -T \
-  -e FC_AUTH_APP_PASSWORD -e FC_AUTH_MIGRATE_PASSWORD \
-  -e FC_PLAYER_APP_PASSWORD -e FC_PLAYER_MIGRATE_PASSWORD \
-  -e FC_PLAYMATCH_APP_PASSWORD -e FC_PLAYMATCH_MIGRATE_PASSWORD \
-  -e FC_RATING_APP_PASSWORD -e FC_RATING_MIGRATE_PASSWORD \
+docker compose exec -T "${pass_through[@]}" \
   postgres bash /docker-entrypoint-initdb.d/02-service-roles.sh
