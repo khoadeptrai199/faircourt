@@ -6,7 +6,7 @@
 | Status | `IN_PROGRESS` |
 | Blueprint | §0 (HTTPS → `COOKIE_SECURE=true`, CSRF on, no shortcuts for the demo, the six acceptance steps), §7, §12, §15, §17 |
 | Depends on | F27 (Security baseline), F17/F24 (CI), F18 (Service split) |
-| Waiting for | — (T01–T07 local work; then the owner for T08 server + domain, T09 runbook) |
+| Waiting for | Owner: T08 buy the server (no domain, decision 2026-12-11), T09 runbook steps 1–9 |
 | Suggested branch | `feature/staging-deployment` |
 | Last updated | 2026-12-11 |
 
@@ -40,7 +40,7 @@ Security baseline review §3.
 
 | ID | Observable criterion | Verification |
 |---|---|---|
-| AC-01 | `https://<staging host>/` serves the app with a publicly trusted certificate; `http://` redirects to `https://` | `curl -I`, browser |
+| AC-01 | `https://<staging host>/` serves the app with a publicly trusted certificate; `http://` redirects to `https://`. Staging host = the server's IPv4 address (Let's Encrypt IP certificate) until a domain is bought; if Let's Encrypt issues none, the owner-approved fallback is Caddy's own certificate and this AC is then recorded as `FAIL (fallback in use)` (owner decision 2026-12-11) | `curl -I`, browser |
 | AC-02 | From outside the VPS only ports 22, 80 and 443 answer; in the staging Compose file only the proxy has `ports:` | port check from the owner's machine + file check |
 | AC-03 | The HTML page carries the agreed Content-Security-Policy (report-only first, then enforced when clean), `Strict-Transport-Security` and `X-Robots-Tag: noindex`; API answers keep the Security baseline headers | `curl -I` on `/` and on `/api/v1/auth/csrf` |
 | AC-04 | Login over HTTPS sets `__Host-fc_sid` with `Secure`; guest check-in sets `__Host-fc_guest` with `Secure`; CSRF still required | browser devtools + `curl` |
@@ -67,7 +67,7 @@ All closed at Gate 1 (2026-12-11, owner approved every recommendation in design.
 | ID | Question | Decision |
 |---|---|---|
 | D-1 | VPS provider and size | VinaHost Cheap-SSD4 (4 GB, KVM, monthly); 8 GB only if T02 shows 4 GB leaves less than 0.5 GB spare; P.A Việt Nam Cloud Server #2 as second choice. The owner checks Ubuntu 24.04, data-centre city and sign-up requirements on the order page before paying |
-| D-2 | Staging host name | (a) buy the product domain now, staging runs on `staging.<domain>` |
+| D-2 | Staging host name | ~~(a) buy the product domain now, staging runs on `staging.<domain>`~~ → **revised 2026-12-11: no domain for now; staging runs on the server's IP address with a Let's Encrypt IP certificate (6-day, `shortlived` profile); fallback Caddy's own certificate (`TLS_ISSUER=internal`). Domain stays with the production launch (L-36)** |
 | D-3 | Deploy trigger | (a) every `main` commit with green CI, plus a dispatch button for an earlier commit (rollback); first deploys by hand |
 | D-4 | GHCR package visibility | (a) public |
 | D-5 | Fake demo data on staging | (b) new `staging` profile accepted by the three seeders, no default demo password (start fails without the secret file) |
@@ -87,3 +87,4 @@ All closed at Gate 1 (2026-12-11, owner approved every recommendation in design.
 | 2026-12-11 | Gate 1 (spec) approved by the owner: design.md as written, D-1…D-12 as recommended, including the new files under `deploy/` and the new workflow `deploy-staging.yml` (no new GitHub Action), the `_FILE` fallback in the two role scripts, the `staging` profile in the three seeders, the placement in S08 with its goal widened, pruning of old backup dumps on the server, and pushing images to GHCR and deploying to the staging server as listed in the plan | Owner, 2026-12-11 ("duyệt hết như đề xuất") |
 | 2026-12-11 | Gate 2 (plan) approved by the owner: tasks T01–T16 and test cases TC-01…TC-20 in implement.md as written; status IN_PROGRESS | Owner, 2026-12-11 ("duyệt gate 2, bắt đầu implement") |
 | 2026-12-11 | Memory limits kept at 512 MiB per Java service and Postgres, 128 MiB Caddy (implement.md N-1); local dry-run project and its volumes removed | Owner, 2026-12-11 ("đồng ý xoá dry run, giữ 512 MiB") |
+| 2026-12-11 | D-2 revised: no domain for staging now (bought later, at the production launch L-36). Staging runs on the server's IPv4 address over HTTPS with a Let's Encrypt IP certificate (option A); fallback B = Caddy's own certificate if Let's Encrypt issues none. Plain HTTP was rejected. Changes: Caddyfile, staging compose, env.example, deploy.sh smoke check, RUNBOOK steps 0/9/10, AC-01, T08, TC-01 | Owner, 2026-12-11 ("duyệt A, fallback B") |

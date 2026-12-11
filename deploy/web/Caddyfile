@@ -3,23 +3,42 @@
 # HTTPS, serves the built web app and forwards /api/* to the gateway. Everything else (actuator, services, Postgres)
 # is not reachable from outside.
 #
-# STAGING_HOST comes from the environment (deploy/staging/.env), e.g. staging.example.vn.
+# STAGING_HOST comes from the environment (deploy/staging/.env): the server's public IPv4 address while staging has
+# no domain (owner decision 2026-12-11), later a host name such as staging.example.vn. Nothing else changes then.
 # Incoming X-Forwarded-For headers are ignored by Caddy by default (no trusted_proxies set here), so the gateway only
 # ever sees the address Caddy itself observed; the gateway trusts that header only from Caddy's network.
-
 {
-	# Certificate authority. Default: Let's Encrypt production (AC-01 needs a publicly trusted certificate). For the very
-	# first runs on a new server, ACME_CA in deploy/staging/.env points at the Let's Encrypt staging CA, so mistakes do
-	# not use up the production limits; then the line is removed and the web container recreated (RUNBOOK.md).
-	# Names such as "localhost" always get Caddy's own internal certificate instead.
-	acme_ca {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+	# Browsers send no SNI when they connect to an IP address, so Caddy needs to know which certificate to present.
+	default_sni {$STAGING_HOST}
+}
+
+# Certificate, chosen by TLS_ISSUER in deploy/staging/.env (owner decision 2026-12-11):
+# - acme (default): a publicly trusted Let's Encrypt certificate. For an IP address Caddy would otherwise use its own
+#   certificate, so the ACME issuer is named here. IP certificates exist only in the "shortlived" profile (160 hours);
+#   Caddy renews them itself. The profile works for host names too. For the very first runs on a new server ACME_CA
+#   points at the Let's Encrypt staging CA, so mistakes do not use up the production limits (RUNBOOK.md).
+# - internal (fallback if acme fails): Caddy's own certificate. Still HTTPS, but each browser shows a warning once.
+(tls_acme) {
+	tls {
+		issuer acme {
+			dir {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+			profile shortlived
+		}
+	}
+}
+
+(tls_internal) {
+	tls internal
 }
 
 {$STAGING_HOST} {
+	import tls_{$TLS_ISSUER:acme}
+
 	encode zstd gzip
 
 	# On every answer, also the ones the gateway produced (defer = applied after the proxied headers are in).
-	# HSTS is sent only here; the gateway setting faircourt.security.hsts stays false (decision D-11).
+	# HSTS is sent only here; the gateway setting faircourt.security.hsts stays false (decision D-11). Browsers ignore
+	# HSTS for an IP address; it takes effect once staging has a host name.
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Robots-Tag "noindex, nofollow"
