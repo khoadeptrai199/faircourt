@@ -10,6 +10,9 @@
 {
 	# Browsers send no SNI when they connect to an IP address, so Caddy needs to know which certificate to present.
 	default_sni {$STAGING_HOST}
+	# With TLS_ISSUER=internal Caddy would try to add its own root certificate to the container's trust store, which
+	# is useless here and fails on the read-only file system.
+	skip_install_trust
 }
 
 # Certificate, chosen by TLS_ISSUER in deploy/staging/.env (owner decision 2026-12-11):
@@ -61,6 +64,9 @@
 			Referrer-Policy no-referrer
 			Cross-Origin-Opener-Policy same-origin
 			Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()"
+			# No other site may frame the app (clickjacking). The CSP's frame-ancestors does the same only once the
+			# CSP is enforced; until then this header does it (owner decision 2026-12-14).
+			X-Frame-Options DENY
 		}
 
 		# Built files under /assets/ carry a content hash in their name, so the browser may keep them; everything else

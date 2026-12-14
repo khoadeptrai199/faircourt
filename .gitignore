@@ -1,5 +1,7 @@
 # Local secrets / config
 .env
+# Staging secret files of a local dry run next to deploy/staging/compose.yaml (owner decision 2026-12-14)
+deploy/staging/secrets/
 
 # macOS
 .DS_Store

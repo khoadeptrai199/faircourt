@@ -212,24 +212,14 @@ Repeat this step whenever one of these files changes in the repository (deploys 
 
 ## 10. First start (task T10)
 
-The images of `<sha>` must be in GHCR and public (decision D-4) — either from the workflow (task T11, deploy job not
-yet switched on) or pushed once by hand from WSL:
+The images of `<sha>` must be in GHCR and public (decision D-4). They come only from the workflow "Deploy staging"
+(task T11): it pushes the images of every green `main` commit, and skips the deploy while the environment `staging`
+has no secrets. Images are never built and pushed by hand: they could contain uncommitted local code under a `main`
+commit's name, and a personal token with package rights would be needed. `<sha>` = a commit whose "Deploy staging"
+run has pushed its images (the run's log lists `pushed: …` for six images).
 
-```bash
-SHA=$(git rev-parse HEAD)          # the commit you are deploying, already pushed to main
-# A classic personal access token with only write:packages, short expiry; delete it afterwards.
-docker login ghcr.io -u khoadeptrai199 --password-stdin    # paste the token, then Ctrl-D
-for m in gateway auth-service player-service playmatch-service rating-service; do
-  docker build --target runtime --build-arg MODULE=$m -t ghcr.io/khoadeptrai199/faircourt-$m:$SHA backend \
-    && docker push ghcr.io/khoadeptrai199/faircourt-$m:$SHA
-done
-docker build -f deploy/web/Dockerfile -t ghcr.io/khoadeptrai199/faircourt-web:$SHA . \
-  && docker push ghcr.io/khoadeptrai199/faircourt-web:$SHA
-docker logout ghcr.io
-```
-
-Then on github.com → your profile → Packages → each `faircourt-*` package → Package settings → Change visibility →
-Public.
+The first time only: on github.com → your profile → Packages → each `faircourt-*` package → Package settings →
+Change visibility → Public.
 
 On the server, with `ACME_CA` set to the Let's Encrypt **staging** CA in `.env`:
 
@@ -267,6 +257,29 @@ cd /opt/faircourt && sudo -u deploy docker compose up -d --wait web
 From now on every deploy goes through `deploy.sh` (it needs the running database for its dump first).
 
 ## 11. Deploy, rollback
+
+### GitHub environment `staging` (once, task T11)
+
+Until these three secrets exist, the workflow "Deploy staging" still pushes the images of every green `main` commit
+and then ends with the warning "deploy skipped".
+
+1. On the server's console (VinaHost panel, not over SSH), print the host key fingerprint:
+   `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+2. From WSL: `ssh-keyscan -t ed25519 <host> 2>/dev/null | tee /tmp/staging_known_hosts | ssh-keygen -lf -` must print
+   the **same** fingerprint. If it differs, stop and say so in the conversation.
+3. GitHub → the repository → Settings → Environments → New environment `staging`:
+   - Deployment branches and tags → Selected branches and tags → add `main` (the secrets are then given only to runs
+     of `main`).
+   - Environment secrets:
+     - `STAGING_HOST` = `<host>`
+     - `STAGING_SSH_KEY` = the whole content of `~/.ssh/faircourt_ci_deploy` (the private key of step 7)
+     - `STAGING_KNOWN_HOSTS` = the content of `/tmp/staging_known_hosts`
+4. Delete `/tmp/staging_known_hosts`. Never paste the private key into the conversation.
+
+**Check:** Actions → "Deploy staging" → Run workflow → `sha` = the commit deployed in step 10. The run is green, its
+deploy job shows `deployed <sha>`, and `cat /opt/faircourt/deployed.log` on the server has a new line.
+
+### Deploying
 
 - Automatic: every green CI run on `main` deploys (workflow "Deploy staging", task T11).
 - Rollback or redeploy: GitHub → Actions → "Deploy staging" → Run workflow → `sha` = an earlier commit (the list of

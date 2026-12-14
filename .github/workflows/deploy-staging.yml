@@ -1,0 +1,158 @@
+# Deploy staging (Staging deployment feature, design 5.4; owner approved 2026-12-11).
+# After every green CI run on main: build the six images of that commit, push them to GHCR tagged with the commit SHA
+# (no "latest"), then ask the staging server to run them over SSH. The server's forced command (deploy/staging/
+# deploy.sh) accepts only one commit SHA, so this workflow cannot run anything else there.
+# Rollback / redeploy: Actions -> "Deploy staging" -> Run workflow -> sha = an earlier commit on main.
+# Until the server exists the GitHub environment "staging" has no STAGING_HOST secret: the images are still pushed
+# (ready for the first deploy, RUNBOOK.md step 10) and the deploy job ends with a warning instead of failing.
+# No application secret is ever in GitHub: database passwords and the identity secret are files on the server.
+name: Deploy staging
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full 40-character commit SHA on main to deploy (rollback or redeploy)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One run at a time, for the whole workflow: commits are built and deployed in the order they arrive, so an older
+# commit can never be deployed after a newer one. A running deploy is never cancelled halfway (it would leave the
+# server between versions); a run still waiting is replaced by a newer one, so staging always ends on the latest.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: Build and push the images of one commit
+    # workflow_run: only a green CI run of a push to main in this repository. A pull request from a fork whose branch
+    # is also called "main" would match the branch filter above, so event and repository are checked as well.
+    # workflow_dispatch: only the workflow file of main (a run started from another branch would use that branch's file).
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Which commit
+        id: commit
+        env:
+          DISPATCH_SHA: ${{ inputs.sha }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          sha="${DISPATCH_SHA:-$RUN_SHA}"
+          if ! printf '%s' "$sha" | grep -qE '^[0-9a-f]{40}$'; then
+            echo "FAIL: expected a full 40-character lowercase commit SHA, got '$sha'"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.commit.outputs.sha }}
+          fetch-depth: 0
+          # The job token (packages: write) is not written into .git/config, so no build context can ever carry it.
+          persist-credentials: false
+      - name: The commit is on main
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "FAIL: $SHA is not on main; only commits on main are deployed"
+            exit 1
+          fi
+      - name: Expose the GitHub Actions cache token to the Docker build
+        uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+      - name: Buildx builder that can use the GitHub Actions cache
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Log in to GHCR with the job token
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+      - name: Build and push (an image that already exists for this commit is kept, never rebuilt)
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+          OWNER: ${{ github.repository_owner }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          registry="ghcr.io/$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')"
+          # A tag names one commit and must never point at other bytes, so a rollback reuses the image already pushed.
+          # mode=max: the cache also keeps the build stages (Maven dependencies, npm ci), not only the final image,
+          # so a run without a pom.xml / package-lock.json change downloads nothing again (Maven Central 429, CI cache).
+          build() { # <name> <docker buildx build arguments...>
+            local name="$1"; shift
+            local image="$registry/faircourt-$name:$SHA"
+            if docker buildx imagetools inspect "$image" >/dev/null 2>&1; then
+              echo "kept: $image (already in GHCR)"
+              return
+            fi
+            docker buildx build --platform linux/amd64 --push \
+              --label "org.opencontainers.image.source=$SOURCE" \
+              --label "org.opencontainers.image.revision=$SHA" \
+              --cache-from "type=gha,scope=staging-$name" \
+              --cache-to "type=gha,scope=staging-$name,mode=max" \
+              --tag "$image" "$@"
+            echo "pushed: $image"
+          }
+          for module in gateway auth-service player-service playmatch-service rating-service; do
+            build "$module" --target runtime --build-arg "MODULE=$module" backend
+          done
+          build web --file deploy/web/Dockerfile .
+      - name: Log out of GHCR
+        if: always()
+        run: docker logout ghcr.io
+
+  deploy:
+    name: Deploy to the staging server
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: staging
+    steps:
+      - name: Is the staging server configured?
+        id: configured
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+        run: |
+          if [ -z "$STAGING_HOST" ]; then
+            # A warning (yellow, in the run summary), so a secret deleted later does not go unnoticed.
+            echo "::warning::No STAGING_HOST secret in the environment 'staging': images pushed, deploy skipped."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy over SSH (the server's forced command runs deploy.sh with this SHA)
+        if: steps.configured.outputs.ready == 'true'
+        env:
+          SHA: ${{ needs.images.outputs.sha }}
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          STAGING_KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+        run: |
+          dir="$RUNNER_TEMP/staging-ssh"
+          trap 'rm -rf "$dir"' EXIT
+          (umask 077 && mkdir -p "$dir" && printf '%s\n' "$STAGING_SSH_KEY" > "$dir/key" \
+            && printf '%s\n' "$STAGING_KNOWN_HOSTS" > "$dir/known_hosts")
+          # The host key was checked against the server's console and stored once by the owner (RUNBOOK.md step 11):
+          # no trust on first use.
+          ssh -i "$dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" \
+            -o ConnectTimeout=20 \
+            "deploy@$STAGING_HOST" "$SHA"

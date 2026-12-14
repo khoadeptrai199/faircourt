@@ -90,7 +90,9 @@ services:
     networks: [internal]
 
   # The only backend component Caddy reaches. It sits on both networks: "edge" towards Caddy, "internal" towards the
-  # services. It believes X-Forwarded-For only from the edge subnet, i.e. from Caddy (AC-05).
+  # services. It believes X-Forwarded-For only from Caddy's fixed address (AC-05). Not the whole edge subnet: that
+  # includes the bridge gateway 172.28.10.1, which is the source address of connections Docker forwards through its
+  # userland proxy (e.g. to 127.0.0.1), and those must not be trusted.
   gateway:
     <<: *java-service
     image: ${IMAGE_REGISTRY:-ghcr.io/khoadeptrai199}/faircourt-gateway:${IMAGE_TAG:?Set IMAGE_TAG to a commit SHA}
@@ -99,7 +101,7 @@ services:
       COOKIE_SECURE: "true"
       SESSION_COOKIE_NAME: __Host-fc_sid
       GUEST_COOKIE_NAME: __Host-fc_guest
-      FAIRCOURT_SECURITY_TRUSTEDPROXIES: 172.28.10.0/28
+      FAIRCOURT_SECURITY_TRUSTEDPROXIES: 172.28.10.2
     secrets:
       - source: internal_token_secret
         target: INTERNAL_TOKEN_SECRET
@@ -186,14 +188,20 @@ services:
       ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
       # acme = Let's Encrypt certificate (default); internal = Caddy's own certificate, the fallback (Caddyfile).
       TLS_ISSUER: ${TLS_ISSUER:-acme}
+    # IPv4 only (the stack is IPv4-only, design 5.1). Published on all addresses including IPv6, Docker would hand
+    # IPv6 clients to Caddy through its userland proxy with one shared bridge address, so every IPv6 client would share
+    # one rate-limit key.
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
+      - "0.0.0.0:443:443/udp"
     volumes:
       # Certificates and the ACME account must survive restarts, or Let's Encrypt limits are hit.
       - caddy_data:/data
       - caddy_config:/config
+    read_only: true
+    tmpfs:
+      - /tmp
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     security_opt:
@@ -209,16 +217,22 @@ services:
       gateway:
         condition: service_healthy
     restart: unless-stopped
-    networks: [edge]
+    networks:
+      edge:
+        # Fixed address = the gateway's only trusted proxy (FAIRCOURT_SECURITY_TRUSTEDPROXIES above).
+        ipv4_address: 172.28.10.2
 
 networks:
-  # Caddy and the gateway only. Fixed subnet = the gateway's trusted proxy range above.
+  # Caddy and the gateway only. Other containers get addresses from ip_range, so Caddy's fixed .2 is never taken.
   edge:
     ipam:
       config:
         - subnet: 172.28.10.0/28
-  # Gateway, services and Postgres. Not reachable from outside the server.
-  internal: {}
+          ip_range: 172.28.10.8/29
+  # Gateway, services and Postgres. Not reachable from outside the server, and no way out to the internet either
+  # (nothing behind the gateway calls out; staging sends no mail).
+  internal:
+    internal: true
 
 volumes:
   pgdata:
