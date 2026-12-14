@@ -6,8 +6,9 @@
 # so whatever the client asks for arrives here in SSH_ORIGINAL_COMMAND and is checked, never executed.
 # By hand on the server (first deploys, rollback without GitHub):  /opt/faircourt/deploy.sh <40-character commit SHA>
 #
-# Steps: refuse anything that is not one commit SHA -> database dump (stop if it fails) -> IMAGE_TAG=<sha> in .env ->
-# pull -> up (waits until every container is healthy) -> smoke check through Caddy -> deployed.log.
+# Steps: refuse anything that is not one commit SHA -> one deploy at a time (lock) -> database dump (stop if it
+# fails) -> pull -> up with IMAGE_TAG=<sha> (waits until every container is healthy) -> smoke check through Caddy ->
+# IMAGE_TAG=<sha> in .env -> deployed.log.
 # No automatic rollback and no retry: on failure the run is red and the owner decides (dispatch the previous SHA).
 set -euo pipefail
 
@@ -24,6 +25,13 @@ cd "$FAIRCOURT_DIR"
 compose() { docker compose --project-directory "$FAIRCOURT_DIR" "$@"; }
 log() { printf '[deploy %s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
 
+# One deploy at a time on this server, whoever starts it (the workflow, a second SSH call, or by hand).
+exec 9> "$FAIRCOURT_DIR/.deploy.lock"
+if ! flock -n 9; then
+  echo "deploy.sh: another deploy is running; try again when it has finished." >&2
+  exit 75
+fi
+
 staging_host="$(grep -E '^STAGING_HOST=' .env | tail -n 1 | cut -d= -f2-)"
 if [ -z "$staging_host" ]; then
   echo "deploy.sh: STAGING_HOST is missing in $FAIRCOURT_DIR/.env" >&2
@@ -33,12 +41,10 @@ fi
 log "commit $sha: database dump first"
 "$FAIRCOURT_DIR/backup.sh" pre-deploy "$sha"
 
-log "setting IMAGE_TAG"
-if grep -qE '^IMAGE_TAG=' .env; then
-  sed -i -E "s/^IMAGE_TAG=.*/IMAGE_TAG=$sha/" .env
-else
-  printf 'IMAGE_TAG=%s\n' "$sha" >> .env
-fi
+# The new tag is given to Compose through the environment (it wins over .env) and written into .env only after the
+# smoke check passed. A failed deploy therefore leaves .env on the last good commit, and the next plain
+# `docker compose up` (certificate switch, secret rotation) goes back to that commit instead of the failed one.
+export IMAGE_TAG="$sha"
 
 # A tag is one commit and never changes, so an image already on the server (e.g. a rollback) is not pulled again.
 log "pulling images"
@@ -70,6 +76,13 @@ csrf="$(curl "${curl_opts[@]}" "$base/api/v1/auth/csrf")" || csrf=""
 if [[ "$csrf" != *'"token"'* ]]; then
   echo "deploy.sh: smoke check failed: /api/v1/auth/csrf did not answer" >&2
   exit 1
+fi
+
+log "smoke check passed: recording IMAGE_TAG in .env"
+if grep -qE '^IMAGE_TAG=' .env; then
+  sed -i -E "s/^IMAGE_TAG=.*/IMAGE_TAG=$sha/" .env
+else
+  printf 'IMAGE_TAG=%s\n' "$sha" >> .env
 fi
 
 printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$sha" >> "$FAIRCOURT_DIR/deployed.log"

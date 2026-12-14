@@ -218,13 +218,19 @@ services:
         condition: service_healthy
     restart: unless-stopped
     networks:
+      # The published ports and the way out (Let's Encrypt) go through "egress"; Caddy reaches the gateway on "edge".
+      egress: {}
       edge:
         # Fixed address = the gateway's only trusted proxy (FAIRCOURT_SECURITY_TRUSTEDPROXIES above).
         ipv4_address: 172.28.10.2
 
 networks:
-  # Caddy and the gateway only. Other containers get addresses from ip_range, so Caddy's fixed .2 is never taken.
+  # Caddy only: published ports and internet access (certificate orders). Owner decision 2026-12-14.
+  egress: {}
+  # Caddy and the gateway only, without internet access: the gateway never calls out. Other containers get addresses
+  # from ip_range, so Caddy's fixed .2 is never taken.
   edge:
+    internal: true
     ipam:
       config:
         - subnet: 172.28.10.0/28

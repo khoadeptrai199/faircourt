@@ -6,11 +6,11 @@
 | Status | `IN_PROGRESS` |
 | Blueprint | §0 (HTTPS → `COOKIE_SECURE=true`, CSRF on, no shortcuts for the demo, the six acceptance steps), §7, §12, §15, §17 |
 | Depends on | F27 (Security baseline), F17/F24 (CI), F18 (Service split) |
-| Waiting for | Owner: T08 buy the server (no domain, decision 2026-12-11), T09 runbook steps 1–9 |
+| Waiting for | Owner: T08 buy the server (no domain, decision 2026-12-11), T09 runbook steps 1–9. `IN_REVIEW` only after the server tasks T08–T14 are done (planning workflow: every task `DONE` / `SKIPPED`) |
 | Suggested branch | `feature/staging-deployment` |
-| Last updated | 2026-12-11 |
+| Last updated | 2026-12-14 |
 
-Docs: [design.md](design.md) · [implement.md](implement.md) (task list draft; test cases written at Gate 2) · review.md (added when the review starts)
+Docs: [design.md](design.md) · [implement.md](implement.md) (tasks, test cases, notes, evidence) · [review.md](review.md) (review rounds of 2026-12-14; a last round after the server tasks)
 
 ## Goal
 
@@ -89,3 +89,4 @@ All closed at Gate 1 (2026-12-11, owner approved every recommendation in design.
 | 2026-12-11 | Memory limits kept at 512 MiB per Java service and Postgres, 128 MiB Caddy (implement.md N-1); local dry-run project and its volumes removed | Owner, 2026-12-11 ("đồng ý xoá dry run, giữ 512 MiB") |
 | 2026-12-11 | D-2 revised: no domain for staging now (bought later, at the production launch L-36). Staging runs on the server's IPv4 address over HTTPS with a Let's Encrypt IP certificate (option A); fallback B = Caddy's own certificate if Let's Encrypt issues none. Plain HTTP was rejected. Changes: Caddyfile, staging compose, env.example, deploy.sh smoke check, RUNBOOK steps 0/9/10, AC-01, T08, TC-01 | Owner, 2026-12-11 ("duyệt A, fallback B") |
 | 2026-12-14 | Review follow-ups approved as recommended: `X-Frame-Options: DENY` on the app pages now (the CSP's `frame-ancestors` works only once enforced); `deploy/staging/secrets/` added to `.gitignore`; the rollback button keeps deploying any commit on `main` without checking its CI result (only the owner can press it). Review fixes N-15 accepted with them | Owner, 2026-12-14 ("duyệt như đề xuất") |
+| 2026-12-14 | Review round 2 proposals decided as recommended: Caddy alone on a new `egress` network, `edge` without internet access (done now); Caddy non-root and deploy by image digest moved to the production launch (L-36); `pids_limit` decided after measuring thread counts on the server (TC-11) | Owner, 2026-12-14 ("duyệt như đề xuất") |

@@ -254,6 +254,12 @@ cd /opt/faircourt && sudo -u deploy docker compose up -d --wait web
 **Check:** the `issuer` line names `Caddy Local Authority`. To try Let's Encrypt again later, delete the
 `TLS_ISSUER` line and recreate the web container the same way.
 
+While the fallback is on, a browser warning is expected, so a warning cannot tell a real attack (someone on the same
+Wi-Fi showing their own certificate) from the normal case. Therefore, once per device, compare the certificate's
+SHA-256 fingerprint in the browser with the one the server prints, and stop if they differ:
+`echo | openssl s_client -connect 127.0.0.1:443 2>/dev/null | openssl x509 -noout -fingerprint -sha256` (on the
+server). Keep the fallback short: try Let's Encrypt again within a week.
+
 From now on every deploy goes through `deploy.sh` (it needs the running database for its dump first).
 
 ## 11. Deploy, rollback
@@ -283,7 +289,11 @@ deploy job shows `deployed <sha>`, and `cat /opt/faircourt/deployed.log` on the 
 
 - Automatic: every green CI run on `main` deploys (workflow "Deploy staging", task T11).
 - Rollback or redeploy: GitHub → Actions → "Deploy staging" → Run workflow → `sha` = an earlier commit (the list of
-  deployed commits: `cat /opt/faircourt/deployed.log`).
+  deployed commits: `cat /opt/faircourt/deployed.log`). Then check that this run **finished green**: a merge to
+  `main` while the rollback is still waiting replaces it (the run shows "cancelled"), and staging then gets the tip
+  of `main` instead.
+- Automatic runs deploy only the current tip of `main`; an older commit whose CI finished late is skipped with a
+  notice. Going back to an older commit is always a dispatch.
 - By hand on the server: `sudo -u deploy /opt/faircourt/deploy.sh <sha>`.
 
 A rollback changes code, not data: migrations are written "expand first, contract later" so an older image runs on
@@ -357,9 +367,8 @@ free -m
 ## Local dry run (development machine only)
 
 Claude tested this stack on WSL as a separate Compose project, `faircourt-staging-dryrun`, with throwaway secrets
-(`implement.md`, task T06). Removing it, from the folder that holds the dry-run Compose files, deletes only that
-project's containers, networks and volumes, never the local `faircourt` project or its database:
+(`implement.md`, task T06). That dry run was removed on 2026-12-11 with the owner's consent.
 
-```bash
-docker compose -p faircourt-staging-dryrun down -v
-```
+If a dry run is made again: removing it deletes its database volume, so **ask the owner first** (owner hard rule 3),
+and always name the project with `-p faircourt-staging-dryrun`. Without `-p`, `down -v` in the repository folder would
+delete the local `faircourt` database.

@@ -23,9 +23,10 @@ on:
 permissions:
   contents: read
 
-# One run at a time, for the whole workflow: commits are built and deployed in the order they arrive, so an older
-# commit can never be deployed after a newer one. A running deploy is never cancelled halfway (it would leave the
-# server between versions); a run still waiting is replaced by a newer one, so staging always ends on the latest.
+# One run at a time, for the whole workflow. A running deploy is never cancelled halfway (it would leave the server
+# between versions); GitHub keeps at most one waiting run and replaces it with a newer one (a waiting rollback can be
+# overtaken that way: check that the rollback run finished, RUNBOOK.md step 11). Automatic runs deploy only the
+# current tip of main (step "The commit is on main"), so a slow or re-run CI run of an older commit never deploys it.
 concurrency:
   group: deploy-staging
   cancel-in-progress: false
@@ -49,6 +50,7 @@ jobs:
       packages: write
     outputs:
       sha: ${{ steps.commit.outputs.sha }}
+      current: ${{ steps.onmain.outputs.current }}
     steps:
       - name: Which commit
         id: commit
@@ -69,24 +71,39 @@ jobs:
           # The job token (packages: write) is not written into .git/config, so no build context can ever carry it.
           persist-credentials: false
       - name: The commit is on main
+        id: onmain
         env:
           SHA: ${{ steps.commit.outputs.sha }}
+          EVENT: ${{ github.event_name }}
         run: |
           git fetch --no-tags origin main
           if ! git merge-base --is-ancestor "$SHA" origin/main; then
             echo "FAIL: $SHA is not on main; only commits on main are deployed"
             exit 1
           fi
+          # Automatic runs: only the current tip of main. CI runs can finish out of order, and an old CI run can be
+          # re-run; neither may put an older commit on staging. Rolling back is done by dispatch only.
+          tip="$(git rev-parse origin/main)"
+          if [ "$EVENT" = workflow_run ] && [ "$SHA" != "$tip" ]; then
+            echo "::notice::$SHA is no longer the tip of main ($tip): nothing built or deployed."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Expose the GitHub Actions cache token to the Docker build
+        if: steps.onmain.outputs.current == 'true'
         uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
       - name: Buildx builder that can use the GitHub Actions cache
+        if: steps.onmain.outputs.current == 'true'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Log in to GHCR with the job token
+        if: steps.onmain.outputs.current == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
       - name: Build and push (an image that already exists for this commit is kept, never rebuilt)
+        if: steps.onmain.outputs.current == 'true'
         env:
           SHA: ${{ steps.commit.outputs.sha }}
           OWNER: ${{ github.repository_owner }}
@@ -99,9 +116,17 @@ jobs:
           build() { # <name> <docker buildx build arguments...>
             local name="$1"; shift
             local image="$registry/faircourt-$name:$SHA"
-            if docker buildx imagetools inspect "$image" >/dev/null 2>&1; then
+            # Only "not found" leads to a build; any other answer (registry down, no permission) stops the run
+            # instead of overwriting a tag that may exist.
+            local answer
+            if answer="$(docker buildx imagetools inspect "$image" 2>&1)"; then
               echo "kept: $image (already in GHCR)"
               return
+            fi
+            if ! printf '%s' "$answer" | grep -qiE 'not found|manifest unknown'; then
+              echo "FAIL: could not tell whether $image exists:"
+              printf '%s\n' "$answer"
+              exit 1
             fi
             docker buildx build --platform linux/amd64 --push \
               --label "org.opencontainers.image.source=$SOURCE" \
@@ -122,6 +147,7 @@ jobs:
   deploy:
     name: Deploy to the staging server
     needs: images
+    if: needs.images.outputs.current == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: staging

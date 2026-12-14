@@ -32,6 +32,10 @@ Sprint created 2026-12-10 for step 2 of the approved order in [ROADMAP.md §4.1]
 
 | Gate item | Result (`PASS` / `FAIL` / `NOT VERIFIED`) | Evidence |
 |---|---|---|
+| F27 Security baseline acceptance criteria | `PASS` | feature `DONE`, PR #36 merged (security-baseline `implement.md`) |
+| F28 Staging deployment AC-13 (local development unchanged) | `PASS` | staging-deployment `implement.md`, 2026-12-11 and 2026-12-14 (`PIPELINE OK`) |
+| F28 Staging deployment AC-01…AC-12 | `NOT VERIFIED` | checked on a local dry run only (implement.md "Acceptance evidence"); need the staging server (owner: buy it, RUNBOOK steps 1–9) |
+| Pre-deployment checklist L-01 / L-31 | `NOT VERIFIED` | open items in the ROADMAP L-01 status line 2026-12-14: real SMTP still open, demo seed still on for staging (fake data); the rest configured for staging, not yet run on a server |
 
 ## Notes and retro
 
