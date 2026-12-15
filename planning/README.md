@@ -7,7 +7,7 @@ The one place to create features, track their status, and read each feature's de
 - System design: [architecture/system-design.md](architecture/system-design.md) · Decision log: [architecture/decisions.md](architecture/decisions.md)
 - Rules for agents: [.claude/rules/planning-workflow.md](../.claude/rules/planning-workflow.md), [.claude/rules/conventions.md](../.claude/rules/conventions.md)
 
-Last updated: 2026-12-11
+Last updated: 2026-12-15
 
 ## Sprints
 
@@ -22,6 +22,7 @@ Last updated: 2026-12-11
 | [S06 Acceptance](sprint06-acceptance/SPRINT.md) | E2E smoke, responsive/a11y polish, CI | §0 demo + §17 checklist | DONE |
 | [S07 Discovery](sprint07-discovery/SPRINT.md) | Find games without a link: list with filters, then map (post-MVP, owner 2026-12-01) | feature ACs + only host-listed games, public fields only | DONE (reopened 2026-12-10 for F26, closed again 2026-12-10) |
 | [S08 Deployment readiness](sprint08-hardening/SPRINT.md) | Hardened responses, rate limits, audit trail, supply-chain checks in CI, one database user per service; then a staging server in Vietnam | each feature's ACs + the pre-deployment checklist (L-01, L-31) met or explicitly still open | ACTIVE (sprint confirmed by the owner 2026-12-10) |
+| [S09 Accounts](sprint09-accounts/SPRINT.md) | A person creates their own account (email + emailed code), then finds games for signed-in players; later Sign in with Google (roadmap steps 4–6) | each feature's ACs + blueprint §15 signup rollout gate | ACTIVE (sprint chosen by the owner 2026-12-14) |
 
 ## Features
 
@@ -56,6 +57,7 @@ Last updated: 2026-12-11
 | F26 | Game link box ("Got a game link?" paste box on the home page, L-29) | S07 | DONE | F02, F20 | — | [README](sprint07-discovery/game-link-box/README.md) · [design](sprint07-discovery/game-link-box/design.md) · [implement](sprint07-discovery/game-link-box/implement.md) · [review](sprint07-discovery/game-link-box/review.md) |
 | F27 | Security baseline (headers, rate limits, audit log, CI scanning, one DB user per service; L-31) | S08 | DONE | F03, F06, F07, F17 | — | [README](sprint08-hardening/security-baseline/README.md) · [design](sprint08-hardening/security-baseline/design.md) · [implement](sprint08-hardening/security-baseline/implement.md) · [review](sprint08-hardening/security-baseline/review.md) |
 | F28 | Staging deployment (VPS in Vietnam, Caddy + HTTPS, GHCR + SSH deploy, backups; L-32) | S08 | IN_PROGRESS | F27, F17, F24 | Owner: buy the server (no domain), runbook steps 1–9 | [README](sprint08-hardening/staging-deployment/README.md) · [design](sprint08-hardening/staging-deployment/design.md) · [implement](sprint08-hardening/staging-deployment/implement.md) |
+| F29 | Public signup (email + emailed code, consent record; L-33) | S09 | IN_REVIEW | F03, F21, F27 | Owner: Gate 3 — visual check, review, commit | [README](sprint09-accounts/public-signup/README.md) · [design](sprint09-accounts/public-signup/design.md) · [implement](sprint09-accounts/public-signup/implement.md) |
 
 Open decisions (OD-xx) are listed with options and a recommendation in [ROADMAP.md §5](ROADMAP.md#5-open-decisions).
 

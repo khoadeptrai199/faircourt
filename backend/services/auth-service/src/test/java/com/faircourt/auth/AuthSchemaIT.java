@@ -54,7 +54,13 @@ class AuthSchemaIT {
         assertThat(jdbc.sql("""
 						SELECT table_name FROM information_schema.tables
 						WHERE table_schema = 'auth' ORDER BY table_name""").query(String.class).list())
-                .containsExactly("app_user", "flyway_schema_history", "guest_access", "password_reset");
+                .containsExactly(
+                        "app_user",
+                        "consent_record",
+                        "flyway_schema_history",
+                        "guest_access",
+                        "password_reset",
+                        "signup_request");
     }
 
     @Test

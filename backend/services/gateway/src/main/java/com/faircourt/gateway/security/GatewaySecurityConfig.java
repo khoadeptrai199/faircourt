@@ -141,6 +141,8 @@ public class GatewaySecurityConfig {
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/password/forgot",
                                 "/api/v1/auth/password/reset",
+                                "/api/v1/auth/signup/code",
+                                "/api/v1/auth/signup",
                                 "/api/v1/public/games/*/guests",
                                 "/api/v1/host/games/*/listing"),
                         CsrfFilter.class)

@@ -135,6 +135,20 @@ ALTER DEFAULT PRIVILEGES FOR ROLE ${migrate_role} IN SCHEMA ${service}
 ALTER DEFAULT PRIVILEGES FOR ROLE ${migrate_role} IN SCHEMA ${service}
   GRANT USAGE, SELECT ON SEQUENCES TO ${app_role};
 SQL
+
+  # Consent records are append-only for the application role (Public signup review, owner 2026-12-15; auth V5). The
+  # blanket grant above would give UPDATE and DELETE back, so the revoke is repeated here (idempotent).
+  if [ "$service" = "auth" ]; then
+    cat <<SQL
+DO \$\$
+BEGIN
+  IF to_regclass('auth.consent_record') IS NOT NULL THEN
+    REVOKE UPDATE, DELETE ON auth.consent_record FROM ${app_role};
+  END IF;
+END
+\$\$;
+SQL
+  fi
   done
 }
 

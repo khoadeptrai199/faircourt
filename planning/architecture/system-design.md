@@ -20,7 +20,7 @@ Not verified yet: which Spring Cloud release supports Spring Boot 4.1.2, and how
 | Service | Owns (schema → tables) | Responsibility | Built in |
 |---|---|---|---|
 | `gateway` | none | The only component the browser talks to. Route table (deny by default), HTTP session cookie, CSRF, guest cookie, request ID, identity token for services | S01 (routes), S02 (identity) |
-| `auth-service` | `auth` → `app_user`, `guest_access` | Check email + password, issue and resolve guest credentials | S01 shell, S02 logic |
+| `auth-service` | `auth` → `app_user`, `guest_access`, `password_reset`, `signup_request`, `consent_record` | Check email + password, issue and resolve guest credentials | S01 shell, S02 logic |
 | `player-service` | `player` → `player_profile`, `skill_assessment` | Player profiles (member and guest), self-reported and host-assessed bands | S01 shell, S02/S05 logic |
 | `playmatch-service` | `playmatch` → `play_session`, `attendance`, `play_match`, `match_player` | Play sessions (incl. singles/doubles, price per person, minimum sets), attendance, host board, suggestions (uses the `matching` library), confirm/start/finish/cancel | S01 |
 | `rating-service` | `rating` → `match_feedback` | Match-fit feedback (built 2026-11-30); later Elo, rankings, peer voting | S05 |

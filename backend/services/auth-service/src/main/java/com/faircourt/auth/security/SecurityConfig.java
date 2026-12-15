@@ -30,6 +30,9 @@ public class SecurityConfig {
             auth.requestMatchers(HttpMethod.POST, "/internal/v1/auth/verify").permitAll();
             auth.requestMatchers(HttpMethod.POST, "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset")
                     .permitAll();
+            // Public signup: both steps are anonymous (the gateway forwards them and checks CSRF).
+            auth.requestMatchers(HttpMethod.POST, "/api/v1/auth/signup/code", "/api/v1/auth/signup")
+                    .permitAll();
             auth.requestMatchers(HttpMethod.GET, "/internal/v1/auth/accounts/*/session-check")
                     .permitAll();
             // Guest check-in: issue (called by playmatch-service) and resolve (called by the gateway); internal only.

@@ -1,6 +1,7 @@
 package com.faircourt.auth;
 
 import com.faircourt.auth.passwordreset.ResetMailSender;
+import com.faircourt.auth.signup.SignupMailSender;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -79,6 +80,12 @@ class TestMailConfig {
     @Primary
     ResetMailSender testResetMailSender(RecordingMailSender recording) {
         return new ResetMailSender(recording, "no-reply@test.local", Runnable::run);
+    }
+
+    @Bean
+    @Primary
+    SignupMailSender testSignupMailSender(RecordingMailSender recording) {
+        return new SignupMailSender(recording, "no-reply@test.local", Runnable::run);
     }
 
     @Bean

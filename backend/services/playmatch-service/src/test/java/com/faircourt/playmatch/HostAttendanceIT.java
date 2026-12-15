@@ -422,6 +422,41 @@ class HostAttendanceIT {
         assertThat(count("attendance")).isEqualTo(1);
     }
 
+    // ---- Public signup TC-40: a pending member row is approved and rejected like a guest row ---------------------
+
+    @Test
+    void aPendingMemberIsApprovedWithoutChangingAvailableSinceAndARejectedMemberCannotJoinAgain() throws Exception {
+        UUID game = insertGame("OPEN");
+        UUID pendingMember = attend(game, MEMBER_PLAYER, "PENDING");
+
+        HttpResponse<String> approve = hostSets(game, pendingMember, "READY");
+
+        assertThat(approve.statusCode()).as(approve.body()).isEqualTo(200);
+        assertThat(JSON.readTree(approve.body()).get("state").asString()).isEqualTo("READY");
+        assertThat(Instant.parse(
+                        JSON.readTree(approve.body()).get("availableSince").asString()))
+                .isEqualTo(T0);
+        assertThat(row(pendingMember)).isEqualTo(new Snapshot("READY", T0, 3));
+
+        UUID otherGame = insertGame("OPEN");
+        UUID rejected = attend(otherGame, MEMBER_PLAYER, "PENDING");
+        HttpResponse<String> reject = hostSets(otherGame, rejected, "LEFT");
+        int rows = count("attendance");
+        HttpResponse<String> join = http.send(
+                HttpRequest.newBuilder(URI.create(
+                                "http://localhost:" + port + "/internal/v1/games/" + otherGame + "/member-attendances"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(
+                                "{\"userId\":\"" + UUID.randomUUID() + "\",\"displayName\":\"Mem\"}"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(reject.statusCode()).as(reject.body()).isEqualTo(200);
+        assertConflict(join, "You were removed from this game.");
+        assertThat(row(rejected).state()).isEqualTo("LEFT");
+        assertThat(count("attendance")).isEqualTo(rows);
+    }
+
     // ---- TC-16 -----------------------------------------------------------------------------------------------
 
     @Test

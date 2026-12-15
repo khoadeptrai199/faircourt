@@ -7,14 +7,15 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Rules for a new password (Password reset design D-4; OWASP Authentication Cheat Sheet): 12 to 72 bytes (BCrypt reads
+ * Rules for a new password (Password reset design D-4; Public signup design 5.2, OD-46; OWASP Authentication Cheat Sheet,
+ * NIST SP 800-63B Rev 4): 15 characters to 72 bytes (BCrypt reads
  * at most 72, so a longer one is refused, never cut), not the account's email, not a very common password. The same
  * rules are checked in the form. The list is short and written here (no extra dependency); it is not a full
  * breached-password check.
  */
 public final class PasswordRules {
 
-    public static final int MIN_LENGTH = 12;
+    public static final int MIN_LENGTH = 15;
     public static final int MAX_BYTES = 72;
 
     private static final Set<String> COMMON = Set.of(
@@ -93,7 +94,7 @@ public final class PasswordRules {
     }
 
     static boolean isAcceptable(String email, String password) {
-        if (password == null || password.length() < MIN_LENGTH) {
+        if (password == null || password.codePointCount(0, password.length()) < MIN_LENGTH) {
             return false;
         }
         if (password.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {

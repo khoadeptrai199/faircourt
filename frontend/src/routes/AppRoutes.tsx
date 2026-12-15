@@ -14,6 +14,8 @@ import ResetPasswordPage from '../features/password-reset/ResetPasswordPage'
 import MatchReviewPage from '../features/match-review/MatchReviewPage'
 import MyGamePage from '../features/my-game/MyGamePage'
 import PublicGamePage from '../features/public-game/PublicGamePage'
+import SignupPage from '../features/signup/SignupPage'
+import SignupVerifyPage from '../features/signup/SignupVerifyPage'
 
 // Route table (blueprint section 16, with "session" renamed to "game", OD-22). More routes come with later features.
 export default function AppRoutes() {
@@ -28,6 +30,8 @@ export default function AppRoutes() {
       <Route path="/host/games/:gameId" element={<HostBoardPage />} />
       <Route path="/host/games/:gameId/review" element={<MatchReviewPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/signup/verify" element={<SignupVerifyPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="*" element={<PageNotFound />} />

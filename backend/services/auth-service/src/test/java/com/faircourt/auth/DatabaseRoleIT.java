@@ -70,6 +70,56 @@ class DatabaseRoleIT {
     }
 
     @Test
+    void theApplicationRoleReadsAndWritesTheSignupTables() {
+        assertThatCode(() -> {
+                    jdbc.sql("""
+							INSERT INTO signup_request (id, email_hash, created_at, expires_at)
+							VALUES (gen_random_uuid(), repeat('a', 64), now(), now() + interval '10 minutes')""").update();
+                    jdbc.sql("UPDATE signup_request SET failed_attempts = 1").update();
+                    jdbc.sql("SELECT count(*) FROM signup_request")
+                            .query(Long.class)
+                            .single();
+                    jdbc.sql("DELETE FROM signup_request").update();
+                    jdbc.sql("SELECT count(*) FROM consent_record")
+                            .query(Long.class)
+                            .single();
+                    jdbc.sql("""
+							INSERT INTO app_user (id, email, password_hash)
+							VALUES ('00000000-0000-0000-0000-0000000000a1', 'role-probe@faircourt.local', 'x')""").update();
+                    jdbc.sql("""
+							INSERT INTO consent_record (id, user_id, purpose, text_version, accepted_at)
+							VALUES (gen_random_uuid(), '00000000-0000-0000-0000-0000000000a1', 'ACCOUNT', 'v', now())""").update();
+                })
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void consentRecordsAreAppendOnlyForTheApplicationRole() {
+        jdbc.sql("""
+				INSERT INTO app_user (id, email, password_hash)
+				VALUES ('00000000-0000-0000-0000-0000000000a2', 'consent-probe@faircourt.local', 'x')""").update();
+        jdbc.sql("""
+				INSERT INTO consent_record (id, user_id, purpose, text_version, accepted_at)
+				VALUES (gen_random_uuid(), '00000000-0000-0000-0000-0000000000a2', 'ACCOUNT', 'v', now())""").update();
+
+        assertThat(jdbc.sql("SELECT count(*) FROM consent_record")
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1L);
+        assertThatThrownBy(() ->
+                        jdbc.sql("UPDATE consent_record SET text_version = 'w'").update())
+                .rootCause()
+                .hasMessageContaining("permission denied");
+        assertThatThrownBy(() -> jdbc.sql("DELETE FROM consent_record").update())
+                .rootCause()
+                .hasMessageContaining("permission denied");
+        assertThat(jdbc.sql("SELECT text_version FROM consent_record")
+                        .query(String.class)
+                        .single())
+                .isEqualTo("v");
+    }
+
+    @Test
     void theApplicationRoleIsRefusedOnEveryOtherServiceSchema() {
         for (String other : OTHER_SERVICES) {
             DatabaseRoles.ensureSchemaExists(url(), other);

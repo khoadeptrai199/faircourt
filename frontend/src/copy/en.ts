@@ -23,7 +23,8 @@ export const copy = {
     notFoundBody: 'Check the link from your host.',
   },
   login: {
-    title: 'Host login',
+    title: 'Sign in',
+    createAccount: 'Create an account',
     email: 'Email',
     password: 'Password',
     submit: 'Sign in',
@@ -50,11 +51,46 @@ export const copy = {
     submit: 'Change password',
     invalidCode: 'The code is wrong or has expired.',
     mismatch: 'The two passwords are different.',
-    tooShort: 'Use at least 12 characters.',
+    tooShort: 'Use at least 15 characters.',
     tooLong: 'Use at most 72 characters.',
     tooCommon: 'Choose a less common password.',
     success: 'Your password was changed. Sign in with the new password.',
     toLogin: 'Sign in',
+  },
+  // Public signup (owner approved the copy table 2026-12-15, design section 7). The two consent texts are drafts for
+  // lawyer review (Legal readiness): keep the PLACEHOLDER prefix and bump the version when the words change.
+  signup: {
+    title: 'Create your account',
+    submit: 'Send code',
+    sent: 'Check your email. If this address can be used for a new account, the mail has a code that is valid for 10 minutes.',
+    haveCode: 'I have a code',
+    closed: 'Creating an account is not open yet.',
+    invalidEmail: 'Enter a valid email address.',
+  },
+  signupVerify: {
+    title: 'Finish your account',
+    displayName: 'Your name',
+    displayNameHelp: 'Hosts of the games you join see this name.',
+    nameRequired: 'Enter your name.',
+    nameTooLong: 'Use at most 80 characters.',
+    nameInvalid: 'Use letters, numbers and spaces in your name.',
+    repeat: 'Repeat password',
+    consentTitle: 'Your data',
+    consentAccount:
+      'PLACEHOLDER: I agree that FairCourt uses my email address to create and protect my account (sign-in, codes and security mails).',
+    consentPlay:
+      'PLACEHOLDER: I agree that FairCourt shows my name, and the playing level that hosts record for me, to the hosts of the games I join, so they can form fair matches.',
+    consentRequired: 'Tick both boxes to create your account.',
+    consentChanged:
+      'The text you agreed to has changed. Reload the page and try again.',
+    submit: 'Create account',
+    saving: 'Creating account…',
+    success: 'Your account is ready. Sign in with your email and password.',
+  },
+  // Text versions sent with the consent (design D-7). Must equal ConsentTexts in auth-service.
+  consentVersions: {
+    ACCOUNT: 'ACCOUNT-draft-2026-12-15',
+    PLAY: 'PLAY-draft-2026-12-15',
   },
   // Guest check-in (owner approved the copy table 2026-11-18, design section 7).
   join: {

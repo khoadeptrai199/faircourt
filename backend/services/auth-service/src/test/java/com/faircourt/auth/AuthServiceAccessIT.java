@@ -15,7 +15,10 @@ import org.springframework.boot.test.context.SpringBootTest;
  * including {@code /internal/**}, is 401 JSON; no session cookie is ever created. Access-matrix rows per route are
  * added here when the service gets its first route.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// The signup switch is on here so the signup rows reach validation (off, both routes are 404: SignupDisabledIT).
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "faircourt.signup.enabled=true")
 class AuthServiceAccessIT {
 
     @Value("${local.server.port}")
@@ -65,6 +68,29 @@ class AuthServiceAccessIT {
         assertThat(send("POST", check).statusCode()).isEqualTo(401);
         assertThat(send("GET", "/internal/v1/auth/accounts/x/other").statusCode())
                 .isEqualTo(401);
+    }
+
+    @Test
+    void signupRoutesAreOpenForPostOnly() throws Exception {
+        // Opened by Public signup (TC-29). An empty JSON object reaches the controller and is a 400 from validation,
+        // never a 401 from the security chain; other methods and paths stay denied.
+        for (String path : new String[] {"/api/v1/auth/signup/code", "/api/v1/auth/signup"}) {
+            HttpResponse<String> empty = http.send(
+                    HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString("{}"))
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString());
+
+            assertThat(empty.statusCode()).as("POST " + path).isEqualTo(400);
+            assertThat(empty.body()).contains("\"code\":\"VALIDATION_FAILED\"");
+            assertThat(send("POST", path).statusCode())
+                    .as("POST no body " + path)
+                    .isNotEqualTo(401);
+            assertThat(send("GET", path).statusCode()).as("GET " + path).isEqualTo(401);
+            assertThat(send("PUT", path).statusCode()).as("PUT " + path).isEqualTo(401);
+        }
+        assertThat(send("POST", "/api/v1/auth/signup/other").statusCode()).isEqualTo(401);
     }
 
     @Test

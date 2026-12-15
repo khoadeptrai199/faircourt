@@ -14,8 +14,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Internal routes called only by playmatch-service over the private Compose network (AD-15; My attendance design
- * section 3): {@code POST /internal/v1/players/members} finds or creates the member's profile, {@code GET
+ * Internal routes called over the private Compose network (AD-15; My attendance design
+ * section 3): {@code POST /internal/v1/players/members} (playmatch-service and, since Public signup, auth-service) finds
+ * or creates the member's profile, {@code GET
  * /internal/v1/players/by-user/{userId}} finds it.
  */
 @RestController

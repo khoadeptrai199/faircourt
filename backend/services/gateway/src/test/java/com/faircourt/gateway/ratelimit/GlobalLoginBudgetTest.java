@@ -15,6 +15,7 @@ class GlobalLoginBudgetTest {
                     null,
                     null,
                     null,
+                    null,
                     new RateLimitProperties.FailedLogins(3, Duration.ofMinutes(5), Duration.ofHours(24)),
                     100));
 
