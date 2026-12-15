@@ -31,6 +31,7 @@ import org.springframework.context.annotation.Primary;
             // Many tests call from one address; the real limits are tested in RateLimitIT and GlobalLoginBudgetIT.
             "faircourt.rate-limit.auth.limit=100000",
             "faircourt.rate-limit.guest-check-in.limit=100000",
+            "faircourt.rate-limit.signup-code.limit=100000",
             "faircourt.rate-limit.public-reads.limit=100000",
             "faircourt.rate-limit.other.limit=100000",
             "faircourt.rate-limit.failed-logins.limit=100000"

@@ -30,7 +30,7 @@ Blueprint routes map 1:1: `/sessions/...` → `/games/...`, `/public/sessions/..
   | Service (folder `backend/services/<name>`) | Schema | Tables |
   |---|---|---|
   | `gateway` | — | — (route table, account session, CSRF, guest cookie, request ID) |
-  | `auth-service` | `auth` | `app_user`, `guest_access` |
+  | `auth-service` | `auth` | `app_user`, `guest_access`, `password_reset`, `signup_request`, `consent_record` |
   | `player-service` | `player` | `player_profile`, `skill_assessment` |
   | `playmatch-service` | `playmatch` | `game`, `attendance`, `play_match`, `match_player` |
   | `rating-service` (S05) | `rating` | `match_feedback` |

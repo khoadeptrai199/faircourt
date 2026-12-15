@@ -295,7 +295,7 @@ class PasswordResetIT {
             "elevenchars",
             "x".repeat(73),
             "aaaaaaaaaaaaaaaa",
-            "Password1234",
+            "PasswordPassword",
             "host@faircourt.local",
             "é".repeat(37) // 74 bytes
         };
@@ -312,6 +312,19 @@ class PasswordResetIT {
         // The code was not used up by the refused requests, and the password is unchanged.
         assertThat(verify(EMAIL, OLD_PASSWORD).statusCode()).isEqualTo(200);
         assertThat(reset(EMAIL, code, NEW_PASSWORD).statusCode()).isEqualTo(204);
+    }
+
+    @Test
+    void aFourteenCharacterNewPasswordIsRefusedAndAFifteenCharacterOneIsAccepted() throws Exception {
+        forgot(EMAIL);
+        String code = lastCode();
+
+        HttpResponse<String> tooShort = reset(EMAIL, code, "fourteen chars");
+        HttpResponse<String> enough = reset(EMAIL, code, "fifteen chars!!");
+
+        assertThat(tooShort.statusCode()).isEqualTo(400);
+        assertThat(enough.statusCode()).isEqualTo(204);
+        assertThat(verify(EMAIL, "fifteen chars!!").statusCode()).isEqualTo(200);
     }
 
     @Test

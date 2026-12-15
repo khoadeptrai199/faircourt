@@ -12,12 +12,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Member join and own-attendance read (My attendance design sections 4, 5; AD-16). Join: check the game, ask
- * player-service for the member's profile (created when missing), then one local transaction inserts the {@code READY}
- * attendance. The remote call runs outside any database transaction and is not retried; if it fails nothing is
- * written. No name or email is logged.
+ * player-service for the member's profile (created when missing), then one local transaction inserts the {@code PENDING}
+ * attendance ({@code READY} only for the game's own host, OD-42). The remote call runs outside any database
+ * transaction and is not retried; if it fails nothing is written. No name or email is logged.
  */
 @Service
 public class MemberAttendanceService {
+
+    private record LockedGame(GameState state, UUID hostUserId) {}
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
@@ -53,22 +55,26 @@ public class MemberAttendanceService {
         MemberAttendanceResponse result = tx.execute(status -> {
             // The game may have closed while player-service was called: check again under a shared row lock, so a
             // concurrent close waits until this insert is committed and a closed game gets no row.
-            GameState locked = jdbc.sql("SELECT state FROM game WHERE id = :id FOR SHARE")
+            // The same read gives the host account: the game's own host starts READY, every other member PENDING until
+            // the host approves (Public signup design 5.6, OD-42 = b; deliberate deviation from blueprint section 11).
+            LockedGame game = jdbc.sql("SELECT state, host_user_id FROM game WHERE id = :id FOR SHARE")
                     .param("id", gameId)
-                    .query((rs, rowNum) -> GameState.valueOf(rs.getString("state")))
+                    .query((rs, rowNum) -> new LockedGame(
+                            GameState.valueOf(rs.getString("state")), rs.getObject("host_user_id", UUID.class)))
                     .optional()
                     .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND));
-            if (locked == GameState.CLOSED) {
+            if (game.state() == GameState.CLOSED) {
                 throw new ApiException(ErrorCode.STATE_CONFLICT, "This game is closed.");
             }
             int inserted = jdbc.sql("""
 							INSERT INTO attendance (id, game_id, player_id, display_name, state)
-							VALUES (:id, :game, :player, :name, 'READY')
+							VALUES (:id, :game, :player, :name, :state)
 							ON CONFLICT (game_id, player_id) DO NOTHING""")
                     .param("id", UUID.randomUUID())
                     .param("game", gameId)
                     .param("player", playerId)
                     .param("name", attendanceName)
+                    .param("state", userId.equals(game.hostUserId()) ? "READY" : "PENDING")
                     .update();
             AttendanceState current = myAttendanceQuery
                     .byPlayer(gameId, playerId)

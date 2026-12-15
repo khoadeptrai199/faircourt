@@ -24,6 +24,7 @@ import org.springframework.test.context.TestPropertySource;
         properties = {
             "faircourt.rate-limit.auth.limit=3",
             "faircourt.rate-limit.guest-check-in.limit=2",
+            "faircourt.rate-limit.signup-code.limit=2",
             "faircourt.security.trusted-proxies=127.0.0.1/32,::1/128"
         })
 @Import(FrozenClockConfig.class)
@@ -48,6 +49,39 @@ class RateLimitIT extends LoginTestBase {
         return STUB.received().stream()
                 .filter(r -> r.path().equals(StubService.VERIFY_PATH))
                 .count();
+    }
+
+    /** Public signup TC-31: code requests have their own slower limit on top of the authentication limit. */
+    @Test
+    void signupCodeRequestsHaveTheirOwnLimitPerAddressAndTheFinishUsesTheAuthenticationLimit() throws Exception {
+        String path = "/api/v1/auth/signup/code";
+        String client = "198.51.100.50";
+        for (int i = 0; i < 2; i++) {
+            assertThat(loginAt(path, client, uniqueEmail(), "x").statusCode()).isEqualTo(200);
+        }
+
+        HttpResponse<String> limited = loginAt(path, client, uniqueEmail(), "x");
+        HttpResponse<String> otherAddress = loginAt(path, "198.51.100.51", uniqueEmail(), "x");
+
+        assertThat(limited.statusCode()).isEqualTo(429);
+        assertThat(limited.body()).contains("\"code\":\"TOO_MANY_REQUESTS\"").contains("\"requestId\"");
+        assertThat(limited.headers().firstValue("Retry-After"))
+                .hasValueSatisfying(v -> assertThat(Integer.parseInt(v)).isBetween(1, 3600));
+        assertThat(otherAddress.statusCode())
+                .as("a second address is still forwarded")
+                .isEqualTo(200);
+        assertThat(STUB.received().stream().filter(r -> r.path().equals(path)).count())
+                .as("the limited request is not forwarded")
+                .isEqualTo(3);
+
+        String finisher = "198.51.100.52";
+        for (int i = 0; i < 3; i++) {
+            assertThat(loginAt("/api/v1/auth/signup", finisher, uniqueEmail(), "x")
+                            .statusCode())
+                    .isEqualTo(200);
+        }
+        assertThat(loginAt("/api/v1/auth/signup", finisher, uniqueEmail(), "x").statusCode())
+                .isEqualTo(429);
     }
 
     @Test

@@ -44,6 +44,15 @@ public record GatewayRouteTable(List<GatewayRoute> routes) {
                         "/api/v1/auth/password/reset",
                         RouteAccess.PUBLIC,
                         authUrl),
+                // Public signup (owner approved 2026-12-15): anyone, POST only, forwarded to auth-service.
+                // The CSRF token is still required. Both steps are anonymous; the caller's identity is ignored.
+                new GatewayRoute(
+                        "signup-code",
+                        Set.of(HttpMethod.POST),
+                        "/api/v1/auth/signup/code",
+                        RouteAccess.PUBLIC,
+                        authUrl),
+                new GatewayRoute("signup", Set.of(HttpMethod.POST), "/api/v1/auth/signup", RouteAccess.PUBLIC, authUrl),
                 // Guest check-in (owner approved 2026-11-18): anyone, POST only, answered by the gateway itself (it
                 // owns the guest cookie); CSRF token required.
                 GatewayRoute.local(

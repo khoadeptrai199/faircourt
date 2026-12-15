@@ -124,7 +124,7 @@ class HostGuestFlowE2E {
 
     @Test
     @Order(2)
-    void hostCreatesATwoCourtDoublesGameAndEightMembersJoinReady() throws Exception {
+    void hostCreatesATwoCourtDoublesGameAndEightMembersJoinPendingAndTheHostApprovesThem() throws Exception {
         OffsetDateTime start = OffsetDateTime.now(ZoneOffset.UTC).plusHours(1).truncatedTo(ChronoUnit.MINUTES);
         ObjectNode request = Browser.JSON
                 .createObjectNode()
@@ -148,6 +148,9 @@ class HostGuestFlowE2E {
             assertThat(joined.status())
                     .as("join of player" + n + " " + Browser.label(joined))
                     .isIn(200, 201);
+            assertThat(joined.json().get("attendanceState").asString())
+                    .as("a member join starts PENDING (OD-42): player" + n)
+                    .isEqualTo("PENDING");
             for (JsonNode player : board().get("players")) {
                 UUID id = UUID.fromString(player.get("attendanceId").asString());
                 if (known.add(id)) {
@@ -156,6 +159,14 @@ class HostGuestFlowE2E {
             }
         }
         assertThat(memberEmails).hasSize(8);
+
+        // Every member waits for the host (Public signup OD-42 = b); the host approves each one.
+        for (UUID attendanceId : memberEmails.keySet()) {
+            Browser.Answer approved = host.patch(
+                    attendancePath(attendanceId),
+                    Browser.JSON.createObjectNode().put("state", "READY"));
+            assertThat(approved.status()).as(Browser.label(approved)).isEqualTo(200);
+        }
 
         List<JsonNode> ready = new ArrayList<>();
         for (JsonNode player : board().get("players")) {

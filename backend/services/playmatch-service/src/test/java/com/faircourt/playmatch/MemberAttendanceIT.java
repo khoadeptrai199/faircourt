@@ -169,15 +169,21 @@ class MemberAttendanceIT {
 
     private final HttpClient http = HttpClient.newHttpClient();
     private UUID gameId;
+    private UUID hostUserId;
 
     @BeforeEach
     void resetAndInsertAnOpenGame() {
         TestDatabase.reset(jdbc, flyway);
         PLAYER.reset();
-        gameId = insertGame("OPENGAME", "OPEN");
+        hostUserId = UUID.randomUUID();
+        gameId = insertGame("OPENGAME", "OPEN", hostUserId);
     }
 
     private UUID insertGame(String code, String state) {
+        return insertGame(code, state, UUID.randomUUID());
+    }
+
+    private UUID insertGame(String code, String state, UUID host) {
         UUID id = UUID.randomUUID();
         Instant endsAt = Instant.now().plusSeconds(3600);
         jdbc.sql("""
@@ -185,7 +191,7 @@ class MemberAttendanceIT {
 				VALUES (:id, :code, :host, 'Friday Badminton', 'Court House D7', :startsAt, :endsAt, 2, :state)""")
                 .param("id", id)
                 .param("code", code)
-                .param("host", UUID.randomUUID())
+                .param("host", host)
                 .param("startsAt", OffsetDateTime.ofInstant(endsAt.minusSeconds(7200), ZoneOffset.UTC))
                 .param("endsAt", OffsetDateTime.ofInstant(endsAt, ZoneOffset.UTC))
                 .param("state", state)
@@ -231,7 +237,7 @@ class MemberAttendanceIT {
     }
 
     @Test
-    void aMemberJoinsAnOpenGameAsReadyWithOneRowAndTheGivenName() throws Exception {
+    void aMemberJoinsAnOpenGameAsPendingWithOneRowAndTheGivenName() throws Exception {
         UUID userId = UUID.randomUUID();
 
         HttpResponse<String> response = join(gameId.toString(), userId, "  host  ");
@@ -239,7 +245,7 @@ class MemberAttendanceIT {
         assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
         JsonAllowlist.assertOnlyFields(response.body(), "attendanceState", "created");
         JsonNode answer = JSON.readTree(response.body());
-        assertThat(answer.get("attendanceState").asString()).isEqualTo("READY");
+        assertThat(answer.get("attendanceState").asString()).isEqualTo("PENDING");
         assertThat(answer.get("created").asBoolean()).isTrue();
         assertThat(response.headers().firstValue("Cache-Control"))
                 .hasValueSatisfying(v -> assertThat(v).contains("no-store"));
@@ -250,7 +256,32 @@ class MemberAttendanceIT {
                 .containsEntry("game_id", gameId)
                 .containsEntry("player_id", PLAYER.profiles.get(userId.toString()))
                 .containsEntry("display_name", "host")
-                .containsEntry("state", "READY");
+                .containsEntry("state", "PENDING");
+    }
+
+    @Test
+    void aMemberJoinsAsPendingWithAvailableSinceSet() throws Exception {
+        UUID member = UUID.randomUUID();
+
+        HttpResponse<String> response = join(gameId.toString(), member, "Lan");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo("{\"attendanceState\":\"PENDING\",\"created\":true}");
+        Map<String, Object> row = jdbc.sql("SELECT state, available_since FROM attendance")
+                .query()
+                .singleRow();
+        assertThat(row).containsEntry("state", "PENDING");
+        assertThat(row.get("available_since")).isNotNull();
+    }
+
+    @Test
+    void theHostOfTheGameJoinsItAsReady() throws Exception {
+        HttpResponse<String> response = join(gameId.toString(), hostUserId, "Host");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).isEqualTo("{\"attendanceState\":\"READY\",\"created\":true}");
+        assertThat(jdbc.sql("SELECT state FROM attendance").query(String.class).single())
+                .isEqualTo("READY");
     }
 
     @Test
@@ -310,7 +341,7 @@ class MemberAttendanceIT {
 
         assertThat(again.statusCode()).isEqualTo(200);
         JsonNode answer = JSON.readTree(again.body());
-        assertThat(answer.get("attendanceState").asString()).isEqualTo("READY");
+        assertThat(answer.get("attendanceState").asString()).isEqualTo("PENDING");
         assertThat(answer.get("created").asBoolean()).isFalse();
         assertThat(attendanceCount()).isEqualTo(1);
         assertThat(jdbc.sql("SELECT id, available_since, checked_in_at FROM attendance")
@@ -483,7 +514,7 @@ class MemberAttendanceIT {
                 .query(UUID.class)
                 .single();
         assertThat(asMember.body())
-                .isEqualTo("{\"attendanceState\":\"READY\",\"assignment\":null,\"attendanceId\":\"" + memberAttendance
+                .isEqualTo("{\"attendanceState\":\"PENDING\",\"assignment\":null,\"attendanceId\":\"" + memberAttendance
                         + "\",\"lastFinishedMatch\":null}");
         JsonAllowlist.assertOnlyFields(
                 asMember.body(), "attendanceState", "assignment", "attendanceId", "lastFinishedMatch");

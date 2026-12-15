@@ -440,6 +440,23 @@ class MatchSuggestionsIT {
     }
 
     @Test
+    void aPendingMemberIsNotInThePoolSoThreeReadyPlusOnePendingWaitForPlayers() throws Exception {
+        UUID game = insertGame(2, "DOUBLES", "OPEN");
+        for (int i = 0; i < 3; i++) {
+            ready(game, "2");
+        }
+        Row pending = attend(game, "PENDING", "2", 0, 0);
+        List<Long> before = counts();
+
+        JsonNode body = json(hostSuggest(game));
+
+        assertThat(body.get("suggestions")).isEmpty();
+        assertThat(body.get("noSuggestionReason").asString()).isEqualTo("WAITING_FOR_PLAYERS");
+        assertThat(body.toString()).doesNotContain(pending.attendanceId().toString());
+        assertThat(counts()).isEqualTo(before);
+    }
+
+    @Test
     void aCourtWithAnActiveMatchLeavesNoFreeCourt() throws Exception {
         UUID game = insertGame(1, "DOUBLES", "OPEN");
         UUID match = insertMatch(game, 1, 1, "ACTIVE", null);

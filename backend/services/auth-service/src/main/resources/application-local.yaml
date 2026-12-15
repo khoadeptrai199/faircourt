@@ -3,3 +3,6 @@ faircourt:
   seed:
     host-email: "${DEMO_HOST_EMAIL:host@faircourt.local}"
     password: "${DEMO_PASSWORD:FairCourtDemo!1}"
+  # Public signup is open on the local demo only (Public signup design D-9).
+  signup:
+    enabled: true

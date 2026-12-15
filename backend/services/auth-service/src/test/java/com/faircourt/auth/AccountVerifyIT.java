@@ -82,6 +82,19 @@ class AccountVerifyIT {
     }
 
     @Test
+    void anExistingTwelveCharacterPasswordStillSignsIn() throws Exception {
+        // OD-46 = b: the 15-character minimum applies to new passwords only; login never applies PasswordRules.
+        jdbc.sql("UPDATE app_user SET password_hash = :hash WHERE id = :id")
+                .param("hash", passwordEncoder.encode("twelve chars"))
+                .param("id", userId)
+                .update();
+
+        HttpResponse<String> response = verify(body("host@faircourt.local", "twelve chars"));
+
+        assertThat(response.statusCode()).isEqualTo(200);
+    }
+
+    @Test
     void aPasswordOfOnlySpacesIsAWrongPasswordNot400() throws Exception {
         assertThat(verify(body("host@faircourt.local", "      ")).statusCode()).isEqualTo(401);
     }

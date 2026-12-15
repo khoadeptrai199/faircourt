@@ -28,7 +28,9 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return ServiceSecurityDefaults.build(http, auth -> {
             auth.requestMatchers(HttpMethod.POST, "/internal/v1/players/guests").permitAll();
-            // Member join and own attendance: internal, called by playmatch-service only (AD-15).
+            // Member profile: POST called by playmatch-service (join) and auth-service (signup); GET by
+            // playmatch-service only
+            // (AD-15).
             auth.requestMatchers(HttpMethod.POST, "/internal/v1/players/members")
                     .permitAll();
             auth.requestMatchers(HttpMethod.GET, "/internal/v1/players/by-user/*")

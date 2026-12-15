@@ -40,8 +40,11 @@ public final class RateLimitFilter extends OncePerRequestFilter {
     private static final PathPattern[] AUTH_WRITES = {
         PARSER.parse("/api/v1/auth/login"),
         PARSER.parse("/api/v1/auth/password/forgot"),
-        PARSER.parse("/api/v1/auth/password/reset")
+        PARSER.parse("/api/v1/auth/password/reset"),
+        PARSER.parse("/api/v1/auth/signup/code"),
+        PARSER.parse("/api/v1/auth/signup")
     };
+    private static final PathPattern SIGNUP_CODE = PARSER.parse("/api/v1/auth/signup/code");
     private static final PathPattern GUEST_CHECK_IN = PARSER.parse("/api/v1/public/games/*/guests");
 
     private final RateLimiter limiter;
@@ -74,7 +77,23 @@ public final class RateLimitFilter extends OncePerRequestFilter {
             write429(response, refused.getAsLong());
             return;
         }
+        // Asking for a signup code has an extra, slower limit per address, checked in addition to the auth group (see
+        // Public signup design D-5): 10 a minute alone would allow 600 mails an hour to different inboxes.
+        if (isSignupCodeRequest(request)) {
+            RateLimitProperties.Limit extra = properties.signupCode();
+            OptionalLong extraRefused = limiter.tryAcquire("signup-code|" + address, extra.limit(), extra.window());
+            if (extraRefused.isPresent()) {
+                log.warn("Rate limit exceeded: group=signup-code key=ip address={}", ClientAddress.truncate(address));
+                write429(response, extraRefused.getAsLong());
+                return;
+            }
+        }
         chain.doFilter(request, response);
+    }
+
+    private static boolean isSignupCodeRequest(HttpServletRequest request) {
+        return "POST".equals(request.getMethod())
+                && SIGNUP_CODE.matches(PathContainer.parsePath(RequestPath.of(request)));
     }
 
     private String groupOf(HttpServletRequest request) {

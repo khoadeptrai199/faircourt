@@ -70,6 +70,8 @@ faircourt:
     # Design 5.3, decision D-3. Fixed windows per client address; in memory, one gateway instance.
     auth: {limit: 10, window: 1m}
     guest-check-in: {limit: 10, window: 1m}
+    # Public signup design D-5: code requests also count here, in addition to the auth group (10 a minute).
+    signup-code: {limit: 10, window: 1h}
     public-reads: {limit: 120, window: 1m}
     other: {limit: 300, window: 1m}
     # Global failed-login budget (decision D-2): addresses with a success in the last 24 h are spared once spent.

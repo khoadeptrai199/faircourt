@@ -98,3 +98,11 @@ faircourt:
   verify:
     max-concurrent: 8
     max-wait: 2s
+  # Public signup (Public signup feature, design 5.4). Off by default; application-local.yaml turns it on. Staging and
+  # every other server keep it off until the legal readiness work decides the age and consent rules.
+  signup:
+    enabled: false
+  services:
+    # Where auth-service calls player-service to create the member profile at signup (design 3.3). Default = the
+    # Compose service name. Timeouts (2 s connect, 5 s read) are fixed in PlayerClient.
+    player-url: "${PLAYER_URL:http://player-service:8080}"

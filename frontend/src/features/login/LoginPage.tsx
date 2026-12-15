@@ -148,6 +148,12 @@ export default function LoginPage() {
         >
           {copy.forgot.link}
         </Link>
+        <Link
+          to="/signup"
+          className="inline-flex min-h-11 items-center self-start text-sm font-bold text-action underline-offset-2 hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-action"
+        >
+          {t.createAccount}
+        </Link>
       </form>
     </AuthPageShell>
   )

@@ -154,6 +154,87 @@ class GatewayAccessMatrixIT extends GuestTestBase {
         }
     }
 
+    /** Public signup TC-30: both routes are forwarded for every kind of caller; the caller's identity is ignored. */
+    @Test
+    void signupRoutesAreForwardedForEveryCallerKindWithNoIdentityAndNoCookie() throws Exception {
+        String[] paths = {"/api/v1/auth/signup/code", "/api/v1/auth/signup"};
+        for (int kind = 0; kind < 4; kind++) {
+            String label;
+            if (kind == 0) {
+                label = "anonymous";
+            } else if (kind == 1) {
+                HttpResponse<String> checkIn = checkIn(OPEN_CODE, guestJson("Mai"));
+                STUB.knownGuestToken(
+                        tokenOf(guestCookieOf(checkIn)), UUID.randomUUID().toString());
+                label = "guest cookie";
+            } else if (kind == 2) {
+                signIn();
+                label = "member or host session";
+            } else {
+                HttpResponse<String> login = postJson(
+                        "/api/v1/auth/login",
+                        loginJson(StubService.OTHER_EMAIL_PREFIX + "x@faircourt.local", StubService.ACCOUNT_PASSWORD),
+                        bootstrap());
+                assertThat(login.statusCode()).as(login.body()).isEqualTo(200);
+                label = "other account";
+            }
+            for (String path : paths) {
+                STUB.clear();
+
+                HttpResponse<String> withToken = send("POST", path, bootstrap());
+                HttpResponse<String> noToken = send("POST", path, Map.of());
+
+                assertThat(withToken.statusCode()).as(label + " " + path).isEqualTo(200);
+                assertThat(noToken.statusCode())
+                        .as(label + " " + path + " without token")
+                        .isEqualTo(403);
+                assertThat(noToken.body()).contains("\"code\":\"CSRF_TOKEN_INVALID\"");
+                // A signed-in session also makes the gateway ask auth-service for the session check; only the signup
+                // route itself is compared.
+                List<StubService.Received> forwarded = STUB.received().stream()
+                        .filter(r -> r.path().startsWith("/api/v1/auth/signup"))
+                        .toList();
+                assertThat(forwarded).as(label + " " + path).hasSize(1);
+                StubService.Received seen = forwarded.getFirst();
+                assertThat(seen.path()).isEqualTo(path);
+                assertThat(seen.headers().get(IdentityTokenHeader.NAME))
+                        .as(label + " identity")
+                        .isNull();
+                assertThat(seen.headers().get("Cookie")).as(label + " cookie").isNull();
+                STUB.clear();
+                // Other methods are refused before any service: 401 for a caller with no account,
+                // 403 for a signed-in one (the same split the create-game row has).
+                assertThat(get(path).statusCode()).as(label + " GET " + path).isEqualTo(kind >= 2 ? 403 : 401);
+                assertThat(STUB.received().stream().filter(r -> r.path().startsWith("/api/v1/auth/signup")))
+                        .isEmpty();
+            }
+        }
+        STUB.clear();
+        assertThat(send("POST", "/api/v1/auth/signup/other", bootstrap()).statusCode())
+                .isIn(401, 403); // still signed in as the last caller kind: 403
+        assertThat(STUB.received().stream().filter(r -> r.path().startsWith("/api/v1/auth/signup")))
+                .isEmpty();
+    }
+
+    @Test
+    void anOversizedSignupBodyIsRefusedBeforeItIsForwarded() throws Exception {
+        for (String path : new String[] {"/api/v1/auth/signup/code", "/api/v1/auth/signup"}) {
+            STUB.clear();
+            java.net.http.HttpRequest.Builder request = java.net.http.HttpRequest.newBuilder(
+                            java.net.URI.create("http://localhost:" + port + path))
+                    .header("Content-Type", "application/json")
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(
+                            "{\"email\":\"" + "a".repeat(4097) + "\"}"));
+            bootstrap().forEach(request::header);
+
+            HttpResponse<String> response = browser.send(request.build(), HttpResponse.BodyHandlers.ofString());
+
+            assertThat(response.statusCode()).as(path).isEqualTo(400);
+            assertThat(response.body()).contains("\"code\":\"VALIDATION_FAILED\"");
+            assertThat(STUB.received()).as(path).isEmpty();
+        }
+    }
+
     @Test
     void anOversizedPasswordResetBodyIsRefusedBeforeItIsForwarded() throws Exception {
         for (String path : new String[] {"/api/v1/auth/password/forgot", "/api/v1/auth/password/reset"}) {
