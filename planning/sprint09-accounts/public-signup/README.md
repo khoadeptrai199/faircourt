@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Sprint | S09 Accounts (placement chosen by the owner 2026-12-14) |
-| Status | `IN_REVIEW` |
+| Status | `DONE` |
 | Blueprint | §15 ("Before wider public signup, add account verification/recovery and abuse controls"), §11 and §13 (public signup is out of the MVP: owner-approved addition, roadmap order 2026-12-10), §3, §7, §12; OWASP Authentication and Forgot Password cheat sheets; NIST SP 800-63B Rev 4 (passwords); Law 91/2025 and Decree 356/2025 (consent) |
 | Depends on | F03 (Account login), F21 (Password reset: emailed code flow and mail sending), F27 (Security baseline: rate limits) |
-| Waiting for | Owner: Gate 3 — visual check T13 (320 / 375 / 1280 px), review of the result, commit |
+| Waiting for | — (merged into `main` as PR #46; the owner's visual check T13 / AC-08 stays open, see the decision log) |
 | Suggested branch | `feature/public-signup` |
-| Last updated | 2026-12-15 |
+| Last updated | 2026-12-16 |
 
 Docs: [design.md](design.md) · [implement.md](implement.md) (Gate 2 plan approved 2026-12-15; build, evidence and review fixes) · [review.md](review.md) (round 1, 2026-12-15)
 
@@ -87,3 +87,4 @@ are in [design.md §10](design.md#10-open-decisions-and-assumptions).
 | 2026-12-15 | Gate 2 (plan) approved by the owner: tasks T01–T16 and test cases TC-01…TC-51 in `implement.md` (TC-43 unused), including the end-to-end smoke step 2 change (the host approves the 8 members after they join). Status `IN_PROGRESS` | Owner, conversation 2026-12-15 ("Approve, start build") |
 | 2026-12-15 | Owner decisions on review round 1: copy approved (2 strings), live-check data deleted, "I have a code" link kept, consent_record append-only (V5), hourly signup_request cleanup, 403 accepted, four launch items to backlog (L-41…L-44) | Owner, conversation 2026-12-15 |
 | 2026-12-15 | Build loop finished: T01–T12, T14–T22 `DONE`, two review rounds (scope-guardian, privacy-reviewer on Opus; review.md), `scripts/precommit.sh` → PIPELINE OK, live checks on the rebuilt stack PASS. T13 (visual check) is the owner's. Status `IN_REVIEW` (Gate 3) | Claude, conversation 2026-12-15 |
+| 2026-12-16 | Gate 3 (result) accepted by the owner: the work was merged into `main` as PR #46 and the owner asked for the feature to be marked done. The CI failure on the pull request was a transient Maven Central 429 while `spotless:check` downloaded the formatter, not a defect; the re-run and the CI run on `main` are green. **AC-08 stays `NOT VERIFIED`:** task T13, the owner's visual check at 320 / 375 / 1280 px, was not performed. Status `IN_REVIEW → DONE` | Owner, conversation 2026-12-16 ("mark it done") |

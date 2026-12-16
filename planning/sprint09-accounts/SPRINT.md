@@ -14,7 +14,7 @@ Sprint created 2026-12-14 for step 4 of the approved order in [ROADMAP.md §4.1]
 
 | ID | Feature | Status |
 |---|---|---|
-| F29 | [Public signup](public-signup/README.md) | `IN_REVIEW` |
+| F29 | [Public signup](public-signup/README.md) | `DONE` |
 
 ## Demo at sprint end
 
