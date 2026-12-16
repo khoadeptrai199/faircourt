@@ -7,9 +7,14 @@
 # Two deliberate choices, both recorded in the feature's implement.md:
 #   * The reusable workflow is pinned by commit SHA, not by the tag the upstream documentation shows. A tag can be
 #     moved to other code; a commit SHA cannot (a hijacked action is exactly the attack this feature guards against).
-#   * SARIF upload to the Security tab is switched off (`upload-sarif: false`), so the scan needs no
-#     `security-events: write` permission and works the same whether the repository is public or private. A finding is
-#     reported by the job failing and by the scanner output in the job log.
+#   * SARIF upload to the Security tab is switched off (`upload-sarif: false`), so nothing is written to the Security
+#     tab and the scan works the same whether the repository is public or private. A finding is reported by the job
+#     failing and by the scanner output in the job log.
+#
+# Permissions: the called workflow declares `actions: read`, `contents: read` and `security-events: write` for its own
+# job. GitHub refuses to start a called workflow whose job asks for more than the caller grants, so the caller must
+# grant all three even though the upload is switched off (every run before 2026-12-16 ended in "startup failure" for
+# exactly this reason). The token still writes nothing, because `upload-sarif: false` skips the upload step.
 name: Dependency scan
 
 on:
@@ -29,7 +34,9 @@ jobs:
   scan:
     name: OSV-Scanner
     permissions:
+      actions: read
       contents: read
+      security-events: write
     # google/osv-scanner-action v2.7.1 (tag v2.7.1 points at this commit; checked 2026-12-10).
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932
     with:
