@@ -7,7 +7,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.2.0</version>
 		<relativePath/>
 	</parent>
 	<groupId>com.faircourt</groupId>
@@ -31,7 +31,7 @@
 		<java.version>25</java.version>
 		<!-- Spring Cloud release train for the gateway (API foundation). start.spring.io compatibility data (2026-11-17):
 		     2025.1.4 = "Spring Boot >=4.0.0 and <4.2.0-M1"; contains Spring Cloud Gateway 5.0.4. Approved by the owner 2026-11-17. -->
-		<spring-cloud.version>2025.1.4</spring-cloud.version>
+		<spring-cloud.version>2026.0.0</spring-cloud.version>
 	</properties>
 
 	<dependencyManagement>
@@ -70,7 +70,7 @@
 				<plugin>
 					<groupId>com.diffplug.spotless</groupId>
 					<artifactId>spotless-maven-plugin</artifactId>
-					<version>3.11.0</version>
+					<version>3.12.0</version>
 					<configuration>
 						<java>
 							<palantirJavaFormat>
