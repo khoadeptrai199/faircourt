@@ -4,7 +4,7 @@
 # Host Java/Maven versions do not matter: everything builds inside these images.
 # The Maven image has no JDK-patch tag, so it is pinned by digest (contains Temurin JDK 25.0.4.1, checked 2026-11-09).
 
-FROM maven:3.10.0-eclipse-temurin-26-noble@sha256:69a6c37f0a91fca2c9d0cdd684c9c0ea7b1bc00d4196749c24440b2e02ad163d AS deps
+FROM maven:3.10.2-eclipse-temurin-25-noble@sha256:db9554e1ea4a75d085d4bd2b66ea3d637cdf71c964823a1302d18b21bd60a558 AS deps
 WORKDIR /workspace
 # Only the poms, so the dependency layer is reused until a pom changes (shared by all services' builds).
 COPY pom.xml .
