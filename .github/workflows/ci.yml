@@ -31,7 +31,7 @@ jobs:
       - name: Development .env
         run: cp .env.example .env
       - name: Expose the GitHub Actions cache token to the Docker build
-        uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
       - name: Buildx builder that can use the GitHub Actions cache
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Docker Compose and Buildx versions (gha cache needs Compose >= 2.33.1, Buildx >= 0.21.0)
@@ -48,7 +48,7 @@ jobs:
       - name: Development .env
         run: cp .env.example .env
       - name: Expose the GitHub Actions cache token to the Docker build
-        uses: crazy-max/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4.0.0
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
       - name: Buildx builder that can use the GitHub Actions cache
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Docker Compose and Buildx versions (gha cache needs Compose >= 2.33.1, Buildx >= 0.21.0)
