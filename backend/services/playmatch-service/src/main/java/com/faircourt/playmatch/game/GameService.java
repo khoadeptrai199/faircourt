@@ -45,7 +45,7 @@ public class GameService {
         Instant now = clock.instant();
         validateRules(request, now);
         String venueName = venueName(request);
-        boolean listed = Boolean.TRUE.equals(request.listed());
+        GameVisibility visibility = visibilityOf(request);
 
         CreateGameRequest.Price price = request.pricePerPerson();
         PriceRange male = line(price == null ? null : price.male());
@@ -58,11 +58,11 @@ public class GameService {
                                               court_count, match_format, min_sets,
                                               price_male_min_vnd, price_male_max_vnd,
                                               price_female_min_vnd, price_female_max_vnd, created_at,
-                                              venue_id, listed)
+                                              venue_id, visibility)
                             VALUES (:id, :code, :host, :title, :venue, :startsAt, :endsAt,
                                     :courtCount, :matchFormat, :minSets,
                                     :maleMin, :maleMax, :femaleMin, :femaleMax, :createdAt,
-                                    :venueId, :listed)
+                                    :venueId, :visibility)
                             ON CONFLICT (public_code) DO NOTHING""")
                     .param("id", id)
                     .param("code", code)
@@ -70,7 +70,7 @@ public class GameService {
                     .param("title", request.title().trim())
                     .param("venue", venueName)
                     .param("venueId", request.venueId())
-                    .param("listed", listed)
+                    .param("visibility", visibility.name())
                     .param("startsAt", request.startsAt().withOffsetSameInstant(ZoneOffset.UTC))
                     .param("endsAt", request.endsAt().withOffsetSameInstant(ZoneOffset.UTC))
                     .param("courtCount", request.courtCount())
@@ -101,7 +101,7 @@ public class GameService {
             // Free-text venue: required unless a venue from the list is chosen.
             throw invalid();
         }
-        if (Boolean.TRUE.equals(request.listed()) && request.venueId() == null) {
+        if (visibilityOf(request).needsVenue() && request.venueId() == null) {
             throw invalid();
         }
         Instant startsAt = request.startsAt().toInstant();
@@ -116,6 +116,11 @@ public class GameService {
             checkLine(price.male());
             checkLine(price.female());
         }
+    }
+
+    /** A missing level means Link only (OD-47): a game is never shown in Find a game unless the host chooses so. */
+    private static GameVisibility visibilityOf(CreateGameRequest request) {
+        return request.visibility() == null ? GameVisibility.LINK_ONLY : request.visibility();
     }
 
     /** The stored venue text: the venue's name when one from the list is chosen (400 if unknown or inactive). */

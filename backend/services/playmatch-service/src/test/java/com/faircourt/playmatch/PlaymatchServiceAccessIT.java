@@ -9,8 +9,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -398,7 +400,7 @@ class PlaymatchServiceAccessIT {
     void listingRouteIsOpenForPatchOnlyAndAnswersWithoutTokenAs401() throws Exception {
         String path = "/api/v1/host/games/22222222-2222-2222-2222-222222222222/listing";
 
-        HttpResponse<String> patch = sendWithToken("PATCH", path, null, "{\"listed\":true}");
+        HttpResponse<String> patch = sendWithToken("PATCH", path, null, "{\"visibility\":\"EVERYONE\"}");
 
         assertThat(patch.statusCode()).isEqualTo(401);
         assertThat(patch.body()).contains("\"code\":\"UNAUTHENTICATED\"");
@@ -424,5 +426,79 @@ class PlaymatchServiceAccessIT {
         // Only one path segment is open.
         assertThat(send("GET", "/api/v1/public/games/UNKNOWN1/guests").statusCode())
                 .isEqualTo(401);
+    }
+
+    /** Game visibility TC-10: no token is anonymous; any invalid token on the list is 401, never a silent fallback. */
+    @Test
+    void gameListWithoutATokenIsAnonymousAndAnyInvalidTokenIs401() throws Exception {
+        String path = "/api/v1/public/games";
+        UUID user = UUID.randomUUID();
+        String secret = System.getenv("INTERNAL_TOKEN_SECRET");
+        String late = new IdentityToken(secret, Clock.offset(Clock.systemUTC(), Duration.ofSeconds(-31)))
+                .issue(user, "playmatch-service", "GET", path);
+        String otherAudience = new IdentityToken(secret, Clock.systemUTC()).issue(user, "auth-service", "GET", path);
+
+        assertThat(sendWithToken("GET", path, null).statusCode()).isEqualTo(200);
+        assertThat(sendWithToken("GET", path, token(user, "GET", path)).statusCode())
+                .isEqualTo(200);
+        for (String bad : new String[] {"garbage", token(user, "GET", "/api/v1/host/games"), otherAudience, late}) {
+            HttpResponse<String> response = sendWithToken("GET", path, bad);
+
+            assertThat(response.statusCode()).as(bad).isEqualTo(401);
+            assertThat(response.body()).contains("\"code\":\"UNAUTHENTICATED\"");
+        }
+        String good = token(user, "GET", path);
+        HttpResponse<String> twoHeaders = http.send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                        .header(IdentityTokenHeader.NAME, good)
+                        .header(IdentityTokenHeader.NAME, good)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(twoHeaders.statusCode()).isEqualTo(401);
+    }
+
+    /** Game visibility TC-11: the token a host gets for the list cannot be replayed on a host route. */
+    @Test
+    void aListTokenCannotBeReplayedOnAHostRoute() throws Exception {
+        UUID host = UUID.randomUUID();
+        UUID venue = UUID.randomUUID();
+        UUID gameId = UUID.randomUUID();
+        jdbc.sql("""
+				INSERT INTO venue (id, name, address, area, latitude, longitude)
+				VALUES (:id, 'Replay Venue', '1 Test Street', 'District 1', 10.776, 106.700)""").param("id", venue).update();
+        jdbc.sql("""
+				INSERT INTO game (id, public_code, host_user_id, title, venue, starts_at, ends_at, court_count, venue_id)
+				VALUES (:id, 'REPLAY01', :host, 'Replay row', 'Replay Venue', :startsAt, :endsAt, 2, :venue)""")
+                .param("id", gameId)
+                .param("host", host)
+                .param("startsAt", OffsetDateTime.now(ZoneOffset.UTC).plusDays(1))
+                .param("endsAt", OffsetDateTime.now(ZoneOffset.UTC).plusDays(1).plusHours(2))
+                .param("venue", venue)
+                .update();
+        Map<String, Object> before = jdbc.sql("SELECT * FROM game WHERE id = :id")
+                .param("id", gameId)
+                .query()
+                .singleRow();
+        try {
+            String listToken = token(host, "GET", "/api/v1/public/games");
+            String listingPath = "/api/v1/host/games/" + gameId + "/listing";
+
+            HttpResponse<String> hostList = sendWithToken("GET", "/api/v1/host/games", listToken);
+            HttpResponse<String> patch =
+                    sendWithToken("PATCH", listingPath, listToken, "{\"visibility\":\"EVERYONE\"}");
+
+            assertThat(hostList.statusCode()).isEqualTo(401);
+            assertThat(patch.statusCode()).isEqualTo(401);
+            Map<String, Object> after = jdbc.sql("SELECT * FROM game WHERE id = :id")
+                    .param("id", gameId)
+                    .query()
+                    .singleRow();
+            assertThat(after).isEqualTo(before);
+            assertThat(after.get("visibility")).isEqualTo("LINK_ONLY");
+        } finally {
+            jdbc.sql("DELETE FROM game WHERE id = :id").param("id", gameId).update();
+            jdbc.sql("DELETE FROM venue WHERE id = :id").param("id", venue).update();
+        }
     }
 }

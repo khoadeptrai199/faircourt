@@ -15,6 +15,7 @@ Sprint created 2026-12-14 for step 4 of the approved order in [ROADMAP.md §4.1]
 | ID | Feature | Status |
 |---|---|---|
 | F29 | [Public signup](public-signup/README.md) | `DONE` |
+| F30 | [Game visibility](game-visibility/README.md) | `IN_REVIEW` |
 
 ## Demo at sprint end
 
@@ -28,3 +29,8 @@ Sprint created 2026-12-14 for step 4 of the approved order in [ROADMAP.md §4.1]
 ## Notes and retro
 
 - 2026-12-14 — Sprint created by the owner's choice (new sprint instead of widening S08). Later features (Find a game for signed-in players L-30, Sign in with Google L-34) are added here when they start, each with the owner's OK.
+- 2026-12-22 — F30 Game visibility (L-30) added at the owner's request ("start the find a game feature design").
+- 2026-12-22 — F30 design and task list drafted; `WAITING_APPROVAL` (Gate 1). Proposed OD-47…OD-49.
+- 2026-12-22 — F30 Gate 1 (design) approved by the owner; OD-47…OD-49 decided as recommended. Status `APPROVED`.
+- 2026-12-22 — F30 Gate 2 (plan and test cases) approved by the owner. Status `IN_PROGRESS`.
+- 2026-12-22 — F30 build loop finished; `IN_REVIEW` (Gate 3). Stack images not rebuilt (Maven Central 429); new jars copied into the running containers.

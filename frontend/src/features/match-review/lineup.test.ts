@@ -40,7 +40,7 @@ function boardOf(players: HostBoardPlayer[]): HostBoard {
       state: 'OPEN',
       matchFormat: 'DOUBLES',
       minSets: 6,
-      listed: false,
+      visibility: 'LINK_ONLY',
       venueFromList: false,
     },
     players,

@@ -37,8 +37,9 @@ public class GatewayRoutes {
                     .route(path(r.pathPattern()).and(methods(r.methods().toArray(HttpMethod[]::new))), http())
                     .before(uri(r.targetUrl()))
                     .before(new HeaderSanitizer())
-                    // After the sanitizer, so the token it adds is never removed; only HOST routes get one.
-                    .before(new IdentityTokenFilter(identityToken, r.access() == RouteAccess.HOST, r.audience()))
+                    // After the sanitizer, so the token it adds is never removed; HOST routes need one, the game list
+                    // may get one.
+                    .before(new IdentityTokenFilter(identityToken, r.tokenMode(), r.audience()))
                     .build());
         }
         return all;

@@ -1,6 +1,8 @@
 // API data types. Names mirror the backend records without the "Response" suffix (conventions).
 
 export type GameState = 'OPEN' | 'CLOSED'
+// Who can find a game in Find a game (Game visibility design section 3). Values equal the backend enum.
+export type GameVisibility = 'LINK_ONLY' | 'SIGNED_IN' | 'EVERYONE'
 
 export type MatchFormat = 'SINGLES' | 'DOUBLES'
 
@@ -113,8 +115,8 @@ export type HostBoardGame = {
   state: GameState
   matchFormat: MatchFormat
   minSets: number
-  // Game list with filters: shown in Discovery now / the venue is from the list (the switch needs it).
-  listed: boolean
+  // Game visibility: who can find this game in Find a game / the venue is from the list (the control needs it).
+  visibility: GameVisibility
   venueFromList: boolean
 }
 
@@ -203,7 +205,7 @@ export type CreateGameInput = {
   // Free-text venue; omitted when `venueId` names a venue from the list.
   venue?: string
   venueId?: string
-  listed?: boolean
+  visibility?: GameVisibility
   startsAt: string
   endsAt: string
   courtCount: number
@@ -288,5 +290,5 @@ export type PublicGameList = {
 
 // PATCH /api/v1/host/games/{gameId}/listing answer.
 export type HostListing = {
-  listed: boolean
+  visibility: GameVisibility
 }

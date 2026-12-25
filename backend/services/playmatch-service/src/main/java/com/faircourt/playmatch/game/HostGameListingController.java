@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * {@code PATCH /api/v1/host/games/{gameId}/listing}: this game's host turns "Show in Discovery" on or off (Game list
- * design 3.4). Identity comes only from the gateway's identity token; the path id names the target, never the caller.
+ * {@code PATCH /api/v1/host/games/{gameId}/listing}: this game's host sets who can find it (Game visibility
+ * design 3.2). Identity comes only from the gateway's identity token; the path id names the target, never the caller.
  */
 @RestController
 public class HostGameListingController {
@@ -42,7 +42,7 @@ public class HostGameListingController {
                         account.userId(),
                         id,
                         null,
-                        () -> service.setListed(caller, id, request.listed())));
+                        () -> service.setVisibility(caller, id, request.visibility())));
     }
 
     /** A malformed id is 404, like an unknown one. */

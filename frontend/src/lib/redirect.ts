@@ -14,3 +14,9 @@ export function safeNextPath(next: string | null): string {
     return '/'
   }
 }
+
+// Sign-in link that brings the visitor back to the same page, filters and view included (Game visibility design D-7).
+// The `next` value is read back through safeNextPath on the login page.
+export function signInHref(pathname: string, search: string): string {
+  return `/login?next=${encodeURIComponent(`${pathname}${search}`)}`
+}

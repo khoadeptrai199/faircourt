@@ -7,7 +7,7 @@ The one place to create features, track their status, and read each feature's de
 - System design: [architecture/system-design.md](architecture/system-design.md) · Decision log: [architecture/decisions.md](architecture/decisions.md)
 - Rules for agents: [.claude/rules/planning-workflow.md](../.claude/rules/planning-workflow.md), [.claude/rules/conventions.md](../.claude/rules/conventions.md)
 
-Last updated: 2026-12-16
+Last updated: 2026-12-22
 
 ## Sprints
 
@@ -58,6 +58,7 @@ Last updated: 2026-12-16
 | F27 | Security baseline (headers, rate limits, audit log, CI scanning, one DB user per service; L-31) | S08 | DONE | F03, F06, F07, F17 | — | [README](sprint08-hardening/security-baseline/README.md) · [design](sprint08-hardening/security-baseline/design.md) · [implement](sprint08-hardening/security-baseline/implement.md) · [review](sprint08-hardening/security-baseline/review.md) |
 | F28 | Staging deployment (VPS in Vietnam, Caddy + HTTPS, GHCR + SSH deploy, backups; L-32) | S08 | IN_PROGRESS | F27, F17, F24 | Owner: buy the server (no domain), runbook steps 1–9 | [README](sprint08-hardening/staging-deployment/README.md) · [design](sprint08-hardening/staging-deployment/design.md) · [implement](sprint08-hardening/staging-deployment/implement.md) |
 | F29 | Public signup (email + emailed code, consent record; L-33) | S09 | DONE | F03, F21, F27 | — (merged as PR #46; AC-08 visual check still open) | [README](sprint09-accounts/public-signup/README.md) · [design](sprint09-accounts/public-signup/design.md) · [implement](sprint09-accounts/public-signup/implement.md) |
+| F30 | Game visibility (Find a game per level: Link only / Signed-in players / Everyone; L-30) | S09 | IN_REVIEW | F22, F23, F29, F08, F06 | Owner: visual look TC-43, CLAUDE.md line, commit | [README](sprint09-accounts/game-visibility/README.md) · [design](sprint09-accounts/game-visibility/design.md) · [implement](sprint09-accounts/game-visibility/implement.md) |
 
 Open decisions (OD-xx) are listed with options and a recommendation in [ROADMAP.md §5](ROADMAP.md#5-open-decisions).
 

@@ -1,15 +1,20 @@
 package com.faircourt.playmatch.discovery;
 
+import com.faircourt.playmatch.game.GameVisibility;
 import com.faircourt.playmatch.game.MatchFormat;
 import com.faircourt.playmatch.game.PricePerPerson;
 import com.faircourt.playmatch.game.PriceRange;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Set;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * Read projection for the public game list (AD-02): only allowlisted columns of listed, open games that have not ended.
+ * Read projection for the public game list (AD-02): only allowlisted columns of open games that have not ended and whose
+ * level is one of {@code levels} (chosen from the caller kind). The same URL answers per caller; that is safe only
+ * because every {@code /api/} answer is {@code no-store} (gateway); {@code Vary: Cookie} would be needed if that ever
+ * changes (Game visibility design section 8).
  * The WHERE clause is built from fixed fragments; every value is a named parameter.
  */
 @Component
@@ -23,14 +28,14 @@ public class ListedGameQuery {
         this.jdbc = jdbc;
     }
 
-    public PublicGameListResponse find(DiscoveryFilter filter) {
+    public PublicGameListResponse find(DiscoveryFilter filter, Set<GameVisibility> levels) {
         StringBuilder sql = new StringBuilder("""
                 SELECT g.public_code, g.title, v.name AS venue_name, v.area, v.address, v.latitude, v.longitude,
                        g.starts_at, g.ends_at, g.court_count, g.match_format, g.min_sets,
                        g.price_male_min_vnd, g.price_male_max_vnd, g.price_female_min_vnd, g.price_female_max_vnd
                 FROM game g
                 JOIN venue v ON v.id = g.venue_id
-                WHERE g.listed AND g.state = 'OPEN' AND v.active
+                WHERE g.visibility IN (:levels) AND g.state = 'OPEN' AND v.active
                   AND g.ends_at > :windowStart AND g.starts_at < :windowEnd
                 """);
         if (filter.startsAtOrAfter() != null) {
@@ -54,6 +59,7 @@ public class ListedGameQuery {
         sql.append("ORDER BY g.starts_at, g.public_code\nLIMIT ").append(LIMIT + 1);
 
         JdbcClient.StatementSpec statement = jdbc.sql(sql.toString())
+                .param("levels", levels.stream().map(GameVisibility::name).toList())
                 .param("windowStart", OffsetDateTime.ofInstant(filter.windowStart(), DiscoveryFilter.ZONE))
                 .param("windowEnd", OffsetDateTime.ofInstant(filter.windowEnd(), DiscoveryFilter.ZONE));
         if (filter.startsAtOrAfter() != null) {

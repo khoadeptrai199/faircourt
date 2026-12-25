@@ -4,6 +4,9 @@
 // the word, "At least 6 sets per player" is "6+" plus "sets per player", and "Men: 75.000 ₫–85.000 ₫" is a label
 // and a value. Same words, split for layout.
 // Design: public-game-page/design.md section 7 and look-and-feel/design.md.
+// One word shared by the host board and the visibility confirm dialog (same text, one value).
+const cancelLabel = 'Cancel'
+
 export const copy = {
   publicGame: {
     join: 'Join game',
@@ -208,15 +211,11 @@ export const copy = {
     noteHint: 'Serve/return, rally, movement, positioning. Only you see this.',
     noteCount: (n: number) => `${n}/300`,
     save: 'Save',
-    cancel: 'Cancel',
+    cancel: cancelLabel,
     // Accessible name of the Observed / Confirmed group (owner approved 2026-11-30, Host skill assessment review).
     statusLabel: 'How sure are you?',
     assessConflict:
       "This player can't be changed now. The board was refreshed.",
-    // Game list with filters (owner approved the copy table 2026-12-01, design section 7).
-    listed: 'Shown in Discovery',
-    listedOn: 'On',
-    listedOff: 'Off',
   },
   matchReview: {
     title: 'Suggested matches',
@@ -281,6 +280,27 @@ export const copy = {
     closeVenue: 'Close',
     mapHint: 'Tap a point to see the games at that venue.',
     mapA11y: 'The map shows the same games as the list.',
+    // Game visibility (owner approved 2026-12-22): "Sign in" is the link, the rest is plain text.
+    signInHintLink: 'Sign in',
+    signInHintRest: ' to see more games.',
+  },
+  // Game visibility: who can find a game in Find a game (owner approved the copy table 2026-12-22, design section 7).
+  visibility: {
+    label: 'Who can find this game',
+    linkOnly: 'Link only',
+    signedIn: 'Signed-in players',
+    everyone: 'Everyone',
+    linkOnlyHint:
+      'Not shown in Find a game. Only people you send the link to can open it.',
+    signedInHint:
+      'Shown in Find a game to people signed in to FairCourt. Anyone with the link can still open it.',
+    everyoneHint: 'Shown in Find a game to everyone, without signing in.',
+    joinNote: 'You still approve every player who asks to join.',
+    confirmTitle: 'Show this game to everyone?',
+    confirmBody:
+      'Anyone can find it in Find a game without signing in. They see the title, venue, time, courts, format and price.',
+    confirmAction: 'Show to everyone',
+    confirmCancel: cancelLabel,
   },
   home: {
     hostedTitle: 'Games you host',
@@ -309,11 +329,9 @@ export const copy = {
     // Game list with filters (owner approved the copy table 2026-12-01, design section 7).
     venueFromList: 'Venue',
     otherVenue: 'Other venue (not in the list)',
-    listed: 'Show in Discovery',
-    listedHint:
-      'Anyone can find this game and ask to join. You still approve every player.',
+    // Game visibility (owner approved 2026-12-22, design copy table).
     listedNeedsVenue:
-      'Pick a venue from the list to show this game in Discovery.',
+      'Pick a venue from the list to show this game in Find a game.',
     dayLabel: 'Day',
     startsLabel: 'Starts',
     endsLabel: 'Ends',

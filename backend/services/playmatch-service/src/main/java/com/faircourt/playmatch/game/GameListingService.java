@@ -10,8 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The host turns "Show in Discovery" on or off for one game (Game list design 3.4). One local transaction: the game row
- * is locked {@code FOR UPDATE}, the state and venue (from the list and active) are checked, then the flag is written.
+ * The host sets who can find one game in Find a game (Game visibility design 3.2). One local transaction: the game row
+ * is locked {@code FOR UPDATE}, the state and venue (from the list and active, for the two shown levels) are checked,
+ * then the level is written.
  */
 @Service
 public class GameListingService {
@@ -25,7 +26,7 @@ public class GameListingService {
     }
 
     @Transactional
-    public HostListingResponse setListed(CallerIdentity caller, UUID gameId, boolean listed) {
+    public HostListingResponse setVisibility(CallerIdentity caller, UUID gameId, GameVisibility visibility) {
         policy.requireHost(caller, gameId);
         Row row = jdbc.sql("""
                 SELECT g.state, g.venue_id, v.active AS venue_active
@@ -40,14 +41,14 @@ public class GameListingService {
         if (row.state() != GameState.OPEN) {
             throw new ApiException(ErrorCode.STATE_CONFLICT, "This game is closed.");
         }
-        if (listed && !row.hasActiveVenue()) {
+        if (visibility.needsVenue() && !row.hasActiveVenue()) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED);
         }
-        jdbc.sql("UPDATE game SET listed = :listed WHERE id = :gameId")
-                .param("listed", listed)
+        jdbc.sql("UPDATE game SET visibility = :visibility WHERE id = :gameId")
+                .param("visibility", visibility.name())
                 .param("gameId", gameId)
                 .update();
-        return new HostListingResponse(listed);
+        return new HostListingResponse(visibility);
     }
 
     private record Row(GameState state, boolean hasActiveVenue) {}

@@ -128,7 +128,7 @@ class PlaymatchSchemaIT {
     }
 
     @Test
-    void seedAddsMissingDemoVenuesToAnOldLocalDatabaseAndLeavesTheDemoGameUnlisted() {
+    void seedAddsMissingDemoVenuesToAnOldLocalDatabaseAndLeavesTheDemoGameLinkOnly() {
         seeder().seed();
         jdbc.sql("DELETE FROM venue").update();
 
@@ -137,8 +137,8 @@ class PlaymatchSchemaIT {
         assertThat(again.created()).isFalse();
         assertThat(count("venue")).isEqualTo(6);
         assertThat(count("game")).isEqualTo(1);
-        assertThat(jdbc.sql("SELECT listed FROM game").query(Boolean.class).single())
-                .isFalse();
+        assertThat(jdbc.sql("SELECT visibility FROM game").query(String.class).single())
+                .isEqualTo("LINK_ONLY");
         assertThat(jdbc.sql("SELECT count(*) FROM game WHERE venue_id IS NULL")
                         .query(Long.class)
                         .single())

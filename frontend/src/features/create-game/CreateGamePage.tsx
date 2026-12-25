@@ -14,6 +14,7 @@ import { useAsync } from '../../hooks/useAsync'
 import { useMutation } from '../../hooks/useMutation'
 import { formatVndRange } from '../../lib/money'
 import { formatGameTime } from '../../lib/time'
+import { VISIBILITY_OPTIONS, allowedLevels } from '../../lib/visibility'
 import {
   FIELD_ORDER,
   endsNextDay,
@@ -30,13 +31,14 @@ import {
 } from './gameForm'
 
 const t = copy.createGame
+const tv = copy.visibility
 const LOGIN_PATH = `/login?next=${encodeURIComponent('/host/games/new')}`
 
 // Where the focus goes for each field (price lines start at their "From" input).
 const FOCUS_ID: Record<FieldKey, string> = {
   title: 'cg-title',
   venue: 'cg-venue',
-  listed: 'cg-listed',
+  visibility: 'cg-visibility-LINK_ONLY',
   day: 'cg-day',
   starts: 'cg-starts',
   ends: 'cg-ends',
@@ -210,6 +212,7 @@ function CreateGameForm() {
           values={values}
           venues={venueList}
           error={shown('venue')}
+          visibilityError={shown('visibility')}
           describe={describe}
           set={set}
           onBlur={() => blur('venue')}
@@ -517,12 +520,13 @@ function SubmitResult({
 const DATE_TIME_FOCUS =
   'focus:border-action focus:outline-3 focus:outline-offset-1 focus:outline-action/40'
 
-// Venue picker (venues grouped by area) with "Other venue" that keeps the free-text field, plus the Show in Discovery
-// checkbox, enabled only with a venue from the list (Game list with filters, design section 7).
+// Venue picker (venues grouped by area) with "Other venue" that keeps the free-text field, plus the Who can find this game
+// radio group, wider levels enabled only with a venue from the list (Game visibility, design section 7).
 function VenueFields({
   values,
   venues,
   error,
+  visibilityError,
   describe,
   set,
   onBlur,
@@ -530,6 +534,7 @@ function VenueFields({
   values: FormValues
   venues: Venue[]
   error?: FieldError
+  visibilityError?: FieldError
   describe: (key: FieldKey, extra?: string) => string | undefined
   set: <K extends keyof FormValues>(key: K, value: FormValues[K]) => void
   onBlur: () => void
@@ -538,7 +543,7 @@ function VenueFields({
   const areas = [...new Set(venues.map((v) => v.area))].sort()
   const choose = (venueId: string) => {
     set('venueId', venueId)
-    if (venueId === '') set('listed', false)
+    if (venueId === '') set('visibility', 'LINK_ONLY')
   }
   return (
     <>
@@ -585,23 +590,58 @@ function VenueFields({
         </div>
       )}
 
-      <div>
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base font-bold">
-          <input
-            id="cg-listed"
-            type="checkbox"
-            checked={values.listed}
-            disabled={!fromList}
-            aria-describedby="cg-listed-help"
-            onChange={(e) => set('listed', e.target.checked)}
-            className="h-5 w-5 shrink-0 accent-action focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-action disabled:cursor-not-allowed"
-          />
-          {t.listed}
-        </label>
-        <p id="cg-listed-help" className="mt-1 text-sm text-subtle">
-          {fromList ? t.listedHint : t.listedNeedsVenue}
+      <fieldset
+        className="flex min-w-0 flex-col gap-2"
+        aria-describedby={describe('visibility', 'cg-visibility-note')}
+      >
+        <legend className="mb-1 text-sm font-bold">{tv.label}</legend>
+        {VISIBILITY_OPTIONS.map((option) => {
+          const id = `cg-visibility-${option.level}`
+          const allowed = allowedLevels(fromList).includes(option.level)
+          return (
+            <label
+              key={option.level}
+              htmlFor={id}
+              className={`flex min-h-11 items-start gap-3 rounded-xl border-2 px-3 py-2 ${
+                values.visibility === option.level
+                  ? 'border-ink bg-surface'
+                  : 'border-ink/20'
+              } ${allowed ? 'cursor-pointer' : 'cursor-not-allowed text-muted'}`}
+            >
+              <input
+                id={id}
+                type="radio"
+                name="cg-visibility"
+                value={option.level}
+                checked={values.visibility === option.level}
+                disabled={!allowed}
+                aria-describedby={
+                  allowed
+                    ? `${id}-hint`
+                    : `${id}-hint cg-visibility-needs-venue`
+                }
+                onChange={() => set('visibility', option.level)}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-action focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-action disabled:cursor-not-allowed"
+              />
+              <span className="flex flex-col">
+                <span className="text-base font-bold">{option.label}</span>
+                <span id={`${id}-hint`} className="text-sm text-subtle">
+                  {option.hint}
+                </span>
+              </span>
+            </label>
+          )
+        })}
+        {!fromList && (
+          <p id="cg-visibility-needs-venue" className="text-sm text-subtle">
+            {t.listedNeedsVenue}
+          </p>
+        )}
+        <p id="cg-visibility-note" className="text-sm text-subtle">
+          {tv.joinNote}
         </p>
-      </div>
+        <FieldMessage id="cg-visibility-error" error={visibilityError} />
+      </fieldset>
     </>
   )
 }

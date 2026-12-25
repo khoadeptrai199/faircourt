@@ -17,25 +17,32 @@ function values(patch: Partial<FormValues>): FormValues {
 
 const VENUE_ID = '11111111-1111-4111-8111-111111111111'
 
-describe('Show in Discovery', () => {
-  it('is off by default', () => {
-    expect(initialValues().listed).toBe(false)
+describe('Who can find this game', () => {
+  it('is Link only by default', () => {
+    expect(initialValues().visibility).toBe('LINK_ONLY')
   })
 
-  it('is blocked with Other venue', () => {
-    const errors = validate(values({ listed: true, venueId: '' }), now)
+  it('blocks Signed-in players and Everyone with Other venue', () => {
+    for (const visibility of ['SIGNED_IN', 'EVERYONE'] as const) {
+      const errors = validate(values({ visibility, venueId: '' }), now)
 
-    expect(errors.listed).toEqual({ kind: 'listedNeedsVenue' })
+      expect(errors.visibility).toEqual({ kind: 'listedNeedsVenue' })
+    }
   })
 
-  it('with a venue from the list sends venueId and listed, no free-text venue', () => {
-    const form = values({ listed: true, venueId: VENUE_ID, venue: 'ignored' })
+  it('with a venue from the list sends venueId and visibility, no free-text venue', () => {
+    const form = values({
+      visibility: 'SIGNED_IN',
+      venueId: VENUE_ID,
+      venue: 'ignored',
+    })
 
     expect(validate(form, now)).toEqual({})
     const input = toInput(form)
     expect(input?.venueId).toBe(VENUE_ID)
-    expect(input?.listed).toBe(true)
+    expect(input?.visibility).toBe('SIGNED_IN')
     expect(input).not.toHaveProperty('venue')
+    expect(input).not.toHaveProperty('listed')
   })
 
   it('a venue from the list needs no free-text venue', () => {
@@ -44,11 +51,12 @@ describe('Show in Discovery', () => {
     expect(errors.venue).toBeUndefined()
   })
 
-  it('Other venue keeps the free-text venue and sends neither venueId nor listed', () => {
+  it('Other venue keeps the free-text venue and sends neither venueId nor visibility', () => {
     const input = toInput(values({ venue: '  My court  ' }))
 
     expect(input?.venue).toBe('My court')
     expect(input).not.toHaveProperty('venueId')
+    expect(input).not.toHaveProperty('visibility')
     expect(input).not.toHaveProperty('listed')
   })
 

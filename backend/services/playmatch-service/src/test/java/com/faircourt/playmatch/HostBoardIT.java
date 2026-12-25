@@ -421,7 +421,7 @@ class HostBoardIT {
                         "game.state",
                         "game.matchFormat",
                         "game.minSets",
-                        "game.listed",
+                        "game.visibility",
                         "game.venueFromList",
                         "players",
                         "players[].attendanceId",
@@ -452,27 +452,36 @@ class HostBoardIT {
     // ---- Game list TC-19 -------------------------------------------------------------------------------------
 
     @Test
-    void theBoardShowsWhetherTheGameIsListedAndWhetherItsVenueIsFromTheList() throws Exception {
+    void theBoardShowsTheVisibilityLevelAndWhetherItsVenueIsFromTheList() throws Exception {
         UUID venue = UUID.randomUUID();
         jdbc.sql("""
 				INSERT INTO venue (id, name, address, area, latitude, longitude)
 				VALUES (:id, 'Venue One', '1 Test Street', 'District 1', 10.776, 106.700)""").param("id", venue).update();
-        UUID listed = insertGame(host, 2, "DOUBLES", "OPEN");
-        jdbc.sql("UPDATE game SET venue_id = :venue, listed = true WHERE id = :id")
+        UUID signedIn = insertGame(host, 2, "DOUBLES", "OPEN");
+        UUID everyone = insertGame(host, 2, "DOUBLES", "OPEN");
+        jdbc.sql("UPDATE game SET venue_id = :venue, visibility = 'SIGNED_IN' WHERE id = :id")
                 .param("venue", venue)
-                .param("id", listed)
+                .param("id", signedIn)
+                .update();
+        jdbc.sql("UPDATE game SET venue_id = :venue, visibility = 'EVERYONE' WHERE id = :id")
+                .param("venue", venue)
+                .param("id", everyone)
                 .update();
         UUID freeText = insertGame(host, 2, "DOUBLES", "OPEN");
 
-        JsonNode listedGame = json(board(listed.toString(), tokenFor(host, listed.toString())))
+        JsonNode signedInGame = json(board(signedIn.toString(), tokenFor(host, signedIn.toString())))
+                .get("game");
+        JsonNode everyoneGame = json(board(everyone.toString(), tokenFor(host, everyone.toString())))
                 .get("game");
         JsonNode freeTextGame = json(board(freeText.toString(), tokenFor(host, freeText.toString())))
                 .get("game");
 
-        assertThat(listedGame.get("listed").asBoolean()).isTrue();
-        assertThat(listedGame.get("venueFromList").asBoolean()).isTrue();
-        assertThat(freeTextGame.get("listed").asBoolean()).isFalse();
+        assertThat(signedInGame.get("visibility").asString()).isEqualTo("SIGNED_IN");
+        assertThat(signedInGame.get("venueFromList").asBoolean()).isTrue();
+        assertThat(everyoneGame.get("visibility").asString()).isEqualTo("EVERYONE");
+        assertThat(freeTextGame.get("visibility").asString()).isEqualTo("LINK_ONLY");
         assertThat(freeTextGame.get("venueFromList").asBoolean()).isFalse();
+        assertThat(signedInGame.has("listed")).isFalse();
     }
 
     // ---- TC-16, TC-17 ----------------------------------------------------------------------------------------

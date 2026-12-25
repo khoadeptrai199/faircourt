@@ -4,6 +4,7 @@ import type {
   HostAssessment,
   HostAttendanceChange,
   HostBoard,
+  GameVisibility,
   HostedGame,
   HostListing,
   RecordAssessment,
@@ -50,14 +51,14 @@ export function changeAttendance(change: {
   )
 }
 
-// Host write (Game list with filters): show this game in Discovery or take it out again (open games with a venue
-// from the list only).
-export function setListing(request: {
+// Host write (Game visibility): choose who can find this game in Find a game (open games; a level above "Link only"
+// needs a venue from the list).
+export function setVisibility(request: {
   gameId: string
-  listed: boolean
+  visibility: GameVisibility
 }): Promise<HostListing> {
   return apiPatch<HostListing>(
     `/host/games/${encodeURIComponent(request.gameId)}/listing`,
-    { listed: request.listed },
+    { visibility: request.visibility },
   )
 }

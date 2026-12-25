@@ -411,4 +411,33 @@ class GuestCheckInIT {
         assertThat(jdbc.sql("SELECT state FROM attendance").query(String.class).list())
                 .containsExactly("LEFT");
     }
+
+    /** Game visibility TC-26: guest check-in works at every level (the service never reads the level). */
+    @Test
+    void guestCheckInWorksForAGameAtEveryVisibilityLevel() throws Exception {
+        UUID venue = UUID.randomUUID();
+        jdbc.sql("""
+				INSERT INTO venue (id, name, address, area, latitude, longitude)
+				VALUES (:id, 'Venue One', '1 Test Street', 'District 1', 10.776, 106.700)""").param("id", venue).update();
+        String[][] levels = {{"LINKONLY", "LINK_ONLY"}, {"SIGNED01", "SIGNED_IN"}, {"EVERY001", "EVERYONE"}};
+        for (String[] level : levels) {
+            insertGame(level[0], "OPEN", Instant.now().plusSeconds(3600));
+            jdbc.sql("UPDATE game SET venue_id = :venue, visibility = :level WHERE public_code = :code")
+                    .param("venue", venue)
+                    .param("level", level[1])
+                    .param("code", level[0])
+                    .update();
+        }
+        long before = attendanceCount();
+
+        for (String[] level : levels) {
+            HttpResponse<String> response = checkIn(level[0], body("Mai", null));
+
+            assertThat(response.statusCode())
+                    .as(level[1] + " " + response.body())
+                    .isEqualTo(200);
+            assertThat(response.body()).contains("\"attendanceState\":\"PENDING\"");
+        }
+        assertThat(attendanceCount()).isEqualTo(before + 3);
+    }
 }

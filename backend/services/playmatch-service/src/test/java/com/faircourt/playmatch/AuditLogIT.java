@@ -249,7 +249,7 @@ class AuditLogIT {
 
         List<HttpResponse<String>> refused = List.of(
                 call(intruder, "PATCH", attendancePath(game, guest), "{\"state\":\"READY\"}"),
-                call(intruder, "PATCH", "/api/v1/host/games/" + game + "/listing", "{\"listed\":false}"),
+                call(intruder, "PATCH", "/api/v1/host/games/" + game + "/listing", "{\"visibility\":\"LINK_ONLY\"}"),
                 call(intruder, "POST", matchesPath(game), confirmBody(2, four)),
                 call(intruder, "PATCH", "/api/v1/host/matches/" + match + "/start", ""),
                 call(intruder, "PATCH", "/api/v1/host/matches/" + match + "/finish", ""),
@@ -289,11 +289,11 @@ class AuditLogIT {
                         .query(String.class)
                         .single())
                 .isEqualTo("PENDING");
-        assertThat(jdbc.sql("SELECT listed FROM game WHERE id = :id")
+        assertThat(jdbc.sql("SELECT visibility FROM game WHERE id = :id")
                         .param("id", game)
-                        .query(Boolean.class)
+                        .query(String.class)
                         .single())
-                .isFalse();
+                .isEqualTo("LINK_ONLY");
     }
 
     // ---- TC-14 (and the OK / CONFLICT outcomes of every call site) ---------------------------------------------
@@ -314,7 +314,7 @@ class AuditLogIT {
         List<UUID> second = ready(game, 4);
 
         List<HttpResponse<String>> answers = new ArrayList<>();
-        answers.add(call(host, "PATCH", "/api/v1/host/games/" + game + "/listing", "{\"listed\":false}"));
+        answers.add(call(host, "PATCH", "/api/v1/host/games/" + game + "/listing", "{\"visibility\":\"LINK_ONLY\"}"));
         answers.add(call(host, "PATCH", attendancePath(game, pending), "{\"state\":\"READY\"}"));
         answers.add(call(host, "PATCH", attendancePath(game, leaver), "{\"state\":\"LEFT\"}"));
         UUID matchA = matchIdOf(call(host, "POST", matchesPath(game), confirmBody(1, first)));
@@ -364,6 +364,9 @@ class AuditLogIT {
                 "Quimby",
                 "Hidden Venue",
                 "Friday Badminton",
+                "LINK_ONLY",
+                "SIGNED_IN",
+                "EVERYONE",
                 SECRET_NOTE,
                 "@",
                 "fc_sid",

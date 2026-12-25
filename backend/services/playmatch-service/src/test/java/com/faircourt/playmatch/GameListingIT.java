@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,8 +25,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * {@code PATCH /api/v1/host/games/{gameId}/listing} against PostgreSQL with a test identity token (Game list plan,
- * TC-16 to TC-18). Coordinates are test data only.
+ * {@code PATCH /api/v1/host/games/{gameId}/listing} against PostgreSQL with a test identity token (Game visibility
+ * plan, TC-19 to TC-22). Coordinates are test data only.
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -60,11 +61,16 @@ class GameListingIT {
     // ---- helpers ---------------------------------------------------------------------------------------------
 
     private UUID insertGame(String code, String state, UUID venueId) {
+        return insertGame(code, state, venueId, "LINK_ONLY");
+    }
+
+    private UUID insertGame(String code, String state, UUID venueId, String visibility) {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                 INSERT INTO game (id, public_code, host_user_id, title, venue, starts_at, ends_at, court_count, state,
-                                  venue_id)
-                VALUES (:id, :code, :host, 'Test game', 'Venue One', :startsAt, :endsAt, 2, :state, :venue)""")
+                                  venue_id, visibility)
+                VALUES (:id, :code, :host, 'Test game', 'Venue One', :startsAt, :endsAt, 2, :state, :venue,
+                        :visibility)""")
                 .param("id", id)
                 .param("code", code)
                 .param("host", host)
@@ -72,6 +78,7 @@ class GameListingIT {
                 .param("endsAt", OffsetDateTime.now(ZoneOffset.UTC).plus(Duration.ofHours(3)))
                 .param("state", state)
                 .param("venue", venueId)
+                .param("visibility", visibility)
                 .update();
         return id;
     }
@@ -94,9 +101,9 @@ class GameListingIT {
         return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    private HttpResponse<String> setListed(UUID gameId, UUID caller, boolean listed) throws Exception {
+    private HttpResponse<String> setVisibility(UUID gameId, UUID caller, String visibility) throws Exception {
         String path = path(gameId);
-        return patch(path, token(caller, "PATCH", path), "{\"listed\":" + listed + "}");
+        return patch(path, token(caller, "PATCH", path), "{\"visibility\":\"" + visibility + "\"}");
     }
 
     private HttpResponse<String> publicList() throws Exception {
@@ -107,113 +114,175 @@ class GameListingIT {
                 HttpResponse.BodyHandlers.ofString());
     }
 
-    private boolean isListed(UUID gameId) {
-        return jdbc.sql("SELECT listed FROM game WHERE id = :id")
+    private String visibilityOf(UUID gameId) {
+        return jdbc.sql("SELECT visibility FROM game WHERE id = :id")
                 .param("id", gameId)
-                .query(Boolean.class)
+                .query(String.class)
                 .single();
     }
 
-    // ---- TC-16 -----------------------------------------------------------------------------------------------
-
-    @Test
-    void theHostTurnsListingOnAndOffAndTheGameAppearsAndLeavesThePublicList() throws Exception {
-        UUID game = insertGame("LISTME01", "OPEN", venue);
-
-        HttpResponse<String> on = setListed(game, host, true);
-
-        assertThat(on.statusCode()).as(on.body()).isEqualTo(200);
-        assertThat(on.body()).isEqualTo("{\"listed\":true}");
-        assertThat(on.headers().firstValue("Cache-Control").orElseThrow()).contains("no-store");
-        JsonAllowlist.assertOnlyFields(on.body(), "listed");
-        assertThat(isListed(game)).isTrue();
-        assertThat(publicList().body()).contains("LISTME01");
-
-        HttpResponse<String> off = setListed(game, host, false);
-
-        assertThat(off.statusCode()).as(off.body()).isEqualTo(200);
-        assertThat(off.body()).isEqualTo("{\"listed\":false}");
-        assertThat(isListed(game)).isFalse();
-        assertThat(publicList().body()).doesNotContain("LISTME01");
+    private Map<String, Object> rowOf(UUID gameId) {
+        return jdbc.sql("SELECT * FROM game WHERE id = :id")
+                .param("id", gameId)
+                .query()
+                .singleRow();
     }
 
-    // ---- TC-17 -----------------------------------------------------------------------------------------------
+    private long gameCount() {
+        return jdbc.sql("SELECT count(*) FROM game").query(Long.class).single();
+    }
+
+    // ---- TC-19 -----------------------------------------------------------------------------------------------
 
     @Test
-    void anotherAccountIs403AndAGuestOrNoTokenIs401AndTheRowIsUnchanged() throws Exception {
+    void theHostMovesAnOpenGameBetweenAllThreeLevelsInAnyDirectionAndTheSameLevelAgainChangesNothing()
+            throws Exception {
+        UUID game = insertGame("LISTME01", "OPEN", venue);
+
+        for (String level : new String[] {"SIGNED_IN", "EVERYONE", "LINK_ONLY", "EVERYONE", "SIGNED_IN"}) {
+            HttpResponse<String> answer = setVisibility(game, host, level);
+
+            assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
+            assertThat(answer.body()).isEqualTo("{\"visibility\":\"" + level + "\"}");
+            assertThat(answer.headers().firstValue("Cache-Control").orElseThrow())
+                    .contains("no-store");
+            JsonAllowlist.assertOnlyFields(answer.body(), "visibility");
+            assertThat(visibilityOf(game)).isEqualTo(level);
+        }
+        Map<String, Object> before = rowOf(game);
+
+        HttpResponse<String> again = setVisibility(game, host, "SIGNED_IN");
+
+        assertThat(again.statusCode()).as(again.body()).isEqualTo(200);
+        assertThat(again.body()).isEqualTo("{\"visibility\":\"SIGNED_IN\"}");
+        assertThat(rowOf(game)).isEqualTo(before);
+    }
+
+    // ---- TC-20 -----------------------------------------------------------------------------------------------
+
+    @Test
+    void anotherAccountIs403AndNoTokenOrABadOrWrongBoundTokenIs401AndTheRowIsUnchanged() throws Exception {
         UUID game = insertGame("LISTME02", "OPEN", venue);
         String path = path(game);
+        String body = "{\"visibility\":\"EVERYONE\"}";
+        Map<String, Object> before = rowOf(game);
 
-        HttpResponse<String> other = setListed(game, UUID.randomUUID(), true);
-        HttpResponse<String> noToken = patch(path, null, "{\"listed\":true}");
-        HttpResponse<String> guestStyleToken = patch(path, "not-a-valid-token", "{\"listed\":true}");
-        HttpResponse<String> wrongRouteToken =
-                patch(path, token(host, "PATCH", "/api/v1/host/games/" + game + "/attendance/x"), "{\"listed\":true}");
+        HttpResponse<String> other = setVisibility(game, UUID.randomUUID(), "EVERYONE");
+        assertThat(rowOf(game)).isEqualTo(before);
+        HttpResponse<String> noToken = patch(path, null, body);
+        assertThat(rowOf(game)).isEqualTo(before);
+        HttpResponse<String> guestStyleToken = patch(path, "not-a-valid-token", body);
+        assertThat(rowOf(game)).isEqualTo(before);
+        HttpResponse<String> wrongPathToken =
+                patch(path, token(host, "PATCH", "/api/v1/host/games/" + game + "/attendance/x"), body);
+        assertThat(rowOf(game)).isEqualTo(before);
+        HttpResponse<String> wrongMethodToken = patch(path, token(host, "GET", path), body);
 
         assertThat(other.statusCode()).isEqualTo(403);
         assertThat(other.body()).contains("\"code\":\"FORBIDDEN\"");
         assertThat(noToken.statusCode()).isEqualTo(401);
         assertThat(guestStyleToken.statusCode()).isEqualTo(401);
-        assertThat(wrongRouteToken.statusCode()).isEqualTo(401);
-        assertThat(isListed(game)).isFalse();
+        assertThat(wrongPathToken.statusCode()).isEqualTo(401);
+        assertThat(wrongMethodToken.statusCode()).isEqualTo(401);
+        assertThat(rowOf(game)).isEqualTo(before);
     }
 
-    // ---- TC-18 -----------------------------------------------------------------------------------------------
+    // ---- TC-21 -----------------------------------------------------------------------------------------------
 
     @Test
-    void aClosedGameIs409AGameWithoutAListedVenueIs400AndAnUnknownGameIs404() throws Exception {
-        UUID closed = insertGame("CLOSED02", "CLOSED", venue);
+    void aClosedGameIs409ForEveryLevelAndTheRowAndTheRowCountAreUnchanged() throws Exception {
+        UUID closed = insertGame("CLOSED02", "CLOSED", venue, "SIGNED_IN");
+        Map<String, Object> before = rowOf(closed);
+        long games = gameCount();
+
+        for (String level : new String[] {"LINK_ONLY", "SIGNED_IN", "EVERYONE"}) {
+            HttpResponse<String> answer = setVisibility(closed, host, level);
+
+            assertThat(answer.statusCode()).as(answer.body()).isEqualTo(409);
+            assertThat(answer.body()).contains("\"code\":\"STATE_CONFLICT\"");
+            assertThat(rowOf(closed)).isEqualTo(before);
+            assertThat(gameCount()).isEqualTo(games);
+        }
+    }
+
+    // ---- TC-22 -----------------------------------------------------------------------------------------------
+
+    @Test
+    void aGameWithoutAVenueFromTheListAcceptsOnlyLinkOnlyAndTheOtherLevelsAre400() throws Exception {
         UUID noVenue = insertGame("NOVENUE1", "OPEN", null);
 
-        HttpResponse<String> closedAnswer = setListed(closed, host, true);
-        HttpResponse<String> noVenueAnswer = setListed(noVenue, host, true);
-        HttpResponse<String> unknown = setListed(UUID.randomUUID(), host, true);
-        String badId = "/api/v1/host/games/not-a-uuid/listing";
-        HttpResponse<String> malformed = patch(badId, token(host, "PATCH", badId), "{\"listed\":true}");
+        HttpResponse<String> signedIn = setVisibility(noVenue, host, "SIGNED_IN");
+        HttpResponse<String> everyone = setVisibility(noVenue, host, "EVERYONE");
+        HttpResponse<String> linkOnly = setVisibility(noVenue, host, "LINK_ONLY");
 
-        assertThat(closedAnswer.statusCode()).as(closedAnswer.body()).isEqualTo(409);
-        assertThat(closedAnswer.body()).contains("\"code\":\"STATE_CONFLICT\"");
-        assertThat(isListed(closed)).isFalse();
-        assertThat(noVenueAnswer.statusCode()).as(noVenueAnswer.body()).isEqualTo(400);
-        assertThat(noVenueAnswer.body()).contains("\"code\":\"VALIDATION_FAILED\"");
-        assertThat(isListed(noVenue)).isFalse();
-        assertThat(unknown.statusCode()).isEqualTo(404);
-        assertThat(malformed.statusCode()).isEqualTo(404);
+        assertThat(signedIn.statusCode()).as(signedIn.body()).isEqualTo(400);
+        assertThat(signedIn.body()).contains("\"code\":\"VALIDATION_FAILED\"");
+        assertThat(everyone.statusCode()).as(everyone.body()).isEqualTo(400);
+        assertThat(linkOnly.statusCode()).as(linkOnly.body()).isEqualTo(200);
+        assertThat(visibilityOf(noVenue)).isEqualTo("LINK_ONLY");
     }
 
     @Test
-    void turningListingOnAtAnInactiveVenueIs400AndTurningItOffStillWorks() throws Exception {
+    void atAnInactiveVenueTheShownLevelsAre400AndMovingDownToLinkOnlyStillWorks() throws Exception {
         UUID game = insertGame("INACT002", "OPEN", venue);
         jdbc.sql("UPDATE venue SET active = false WHERE id = :id")
                 .param("id", venue)
                 .update();
 
-        HttpResponse<String> on = setListed(game, host, true);
+        HttpResponse<String> up = setVisibility(game, host, "SIGNED_IN");
 
-        assertThat(on.statusCode()).as(on.body()).isEqualTo(400);
-        assertThat(on.body()).contains("\"code\":\"VALIDATION_FAILED\"");
-        assertThat(isListed(game)).isFalse();
+        assertThat(up.statusCode()).as(up.body()).isEqualTo(400);
+        assertThat(up.body()).contains("\"code\":\"VALIDATION_FAILED\"");
+        assertThat(visibilityOf(game)).isEqualTo("LINK_ONLY");
 
-        jdbc.sql("UPDATE game SET listed = true WHERE id = :id")
+        jdbc.sql("UPDATE game SET visibility = 'EVERYONE' WHERE id = :id")
                 .param("id", game)
                 .update();
 
-        HttpResponse<String> off = setListed(game, host, false);
+        HttpResponse<String> down = setVisibility(game, host, "LINK_ONLY");
 
-        assertThat(off.statusCode()).as(off.body()).isEqualTo(200);
-        assertThat(isListed(game)).isFalse();
+        assertThat(down.statusCode()).as(down.body()).isEqualTo(200);
+        assertThat(visibilityOf(game)).isEqualTo("LINK_ONLY");
     }
 
     @Test
-    void aBodyWithoutListedOrNotJsonIs400AndChangesNothing() throws Exception {
-        UUID game = insertGame("LISTME03", "OPEN", venue);
+    void aBodyWithoutAValidLevelOrNotJsonIs400AndChangesNothing() throws Exception {
+        UUID game = insertGame("LISTME03", "OPEN", venue, "SIGNED_IN");
         String path = path(game);
+        Map<String, Object> before = rowOf(game);
 
-        HttpResponse<String> missing = patch(path, token(host, "PATCH", path), "{}");
-        HttpResponse<String> notJson = patch(path, token(host, "PATCH", path), "listed");
+        for (String body : new String[] {
+            "{}", "{\"visibility\":null}", "{\"visibility\":\"PUBLIC\"}", "{\"listed\":true}", "visibility"
+        }) {
+            HttpResponse<String> answer = patch(path, token(host, "PATCH", path), body);
 
-        assertThat(missing.statusCode()).isEqualTo(400);
-        assertThat(notJson.statusCode()).isEqualTo(400);
-        assertThat(isListed(game)).isFalse();
+            assertThat(answer.statusCode()).as(body).isEqualTo(400);
+            assertThat(answer.body()).as(body).contains("\"code\":\"VALIDATION_FAILED\"");
+            assertThat(rowOf(game)).as(body).isEqualTo(before);
+        }
+    }
+
+    @Test
+    void anUnknownOrMalformedGameIdIs404() throws Exception {
+        HttpResponse<String> unknown = setVisibility(UUID.randomUUID(), host, "EVERYONE");
+        String badId = "/api/v1/host/games/not-a-uuid/listing";
+        HttpResponse<String> malformed = patch(badId, token(host, "PATCH", badId), "{\"visibility\":\"EVERYONE\"}");
+
+        assertThat(unknown.statusCode()).isEqualTo(404);
+        assertThat(malformed.statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void aLevelChangeShowsTheGameInTheRightPublicListOnly() throws Exception {
+        UUID game = insertGame("LISTME04", "OPEN", venue);
+
+        assertThat(setVisibility(game, host, "EVERYONE").statusCode()).isEqualTo(200);
+        assertThat(publicList().body()).contains("LISTME04");
+
+        assertThat(setVisibility(game, host, "SIGNED_IN").statusCode()).isEqualTo(200);
+        assertThat(publicList().body()).doesNotContain("LISTME04");
+
+        assertThat(setVisibility(game, host, "LINK_ONLY").statusCode()).isEqualTo(200);
+        assertThat(publicList().body()).doesNotContain("LISTME04");
     }
 }

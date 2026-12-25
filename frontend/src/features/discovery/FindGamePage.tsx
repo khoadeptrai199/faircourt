@@ -4,10 +4,12 @@ import { listGames, listVenues } from '../../api/discovery'
 import ErrorBanner from '../../components/ErrorBanner'
 import Logo from '../../components/Logo'
 import { copy } from '../../copy/en'
+import { useAccount } from '../../hooks/useAccount'
 import { useAsync } from '../../hooks/useAsync'
 import type { Point } from '../../lib/distance'
 import FilterPanel, { type LocationState } from './FilterPanel'
 import GameCard from './GameCard'
+import SignInHint from './SignInHint'
 import { groupByVenue } from './mapGroups'
 import VenueGames from './VenueGames'
 import ViewSwitch from './ViewSwitch'
@@ -35,6 +37,7 @@ export default function FindGamePage() {
   const [params, setParams] = useSearchParams()
   const filter = useMemo(() => filterFromParams(params), [params])
   const [here, setHere] = useState<Point | null>(null)
+  const account = useAccount()
   const [location, setLocation] = useState<LocationState>('off')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
@@ -145,6 +148,7 @@ export default function FindGamePage() {
           </aside>
 
           <section className="flex min-w-0 flex-1 flex-col gap-4">
+            {account.status === 'signedOut' && <SignInHint />}
             <ViewSwitch view={filter.view} onChange={changeView} />
             {(() => {
               switch (games.status) {

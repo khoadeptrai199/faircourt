@@ -11,8 +11,9 @@ import java.util.UUID;
 /**
  * Body of {@code POST /api/v1/games} (blueprint sections 12, 13; Create game design 3.1). There is deliberately no host
  * field: the host is the caller (section 13). {@code venue} is required unless {@code venueId} names a venue from the
- * list; {@code listed} needs {@code venueId} (Game list design 3.3). Sizes after trimming and the cross-field rules (end after start, time
- * window, min not above max) are checked in {@link GameService}.
+ * list; {@code visibility} other than LINK_ONLY needs {@code venueId} (Game visibility design 3.3; missing means
+ * LINK_ONLY). Sizes after trimming and the cross-field rules (end after start, time window, min not above max) are
+ * checked in {@link GameService}.
  */
 public record CreateGameRequest(
         @NotBlank String title,
@@ -24,9 +25,9 @@ public record CreateGameRequest(
         @NotNull @Min(1) @Max(20) Integer minSets,
         @Valid Price pricePerPerson,
         UUID venueId,
-        Boolean listed) {
+        GameVisibility visibility) {
 
-    /** Body without the Discovery fields: free-text venue, not listed. */
+    /** Body without the Discovery fields: free-text venue, Link only. */
     public CreateGameRequest(
             String title,
             String venue,

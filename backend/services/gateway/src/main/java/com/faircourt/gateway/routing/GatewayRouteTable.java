@@ -71,14 +71,17 @@ public record GatewayRouteTable(List<GatewayRoute> routes) {
                         "/api/v1/public/games/*",
                         RouteAccess.PUBLIC,
                         playmatchUrl),
-                // Game list and venue list (Game list design 3.1, 3.2): anyone, read-only. The exact path is distinct
-                // from "/api/v1/public/games/*" (one game).
+                // Game list and venue list (Game list design 3.1, 3.2): anyone, read-only. The list declares an
+                // OPTIONAL token: a signed-in account also gets an identity token, so the list can show it more games
+                // (Game visibility design 3.6). The exact path is distinct from "/api/v1/public/games/*" (one game).
                 new GatewayRoute(
                         "public-games-list",
                         Set.of(HttpMethod.GET),
                         "/api/v1/public/games",
                         RouteAccess.PUBLIC,
-                        playmatchUrl),
+                        playmatchUrl,
+                        PLAYMATCH,
+                        IdentityTokenFilter.Mode.OPTIONAL),
                 new GatewayRoute(
                         "public-venues",
                         Set.of(HttpMethod.GET),

@@ -2,6 +2,7 @@ package com.faircourt.playmatch.board;
 
 import com.faircourt.playmatch.attendance.AttendanceState;
 import com.faircourt.playmatch.game.GameState;
+import com.faircourt.playmatch.game.GameVisibility;
 import com.faircourt.playmatch.game.MatchFormat;
 import com.faircourt.playmatch.match.MatchState;
 import java.time.Instant;
@@ -51,7 +52,7 @@ public class HostBoardQuery {
     public Optional<Snapshot> read(UUID gameId) {
         Optional<HostBoardResponse.Game> game = jdbc.sql("""
 						SELECT id, public_code, title, venue, starts_at, ends_at, court_count, state, match_format, min_sets,
-						       listed, venue_id IS NOT NULL AS venue_from_list
+						       visibility, venue_id IS NOT NULL AS venue_from_list
 						FROM game
 						WHERE id = :game""")
                 .param("game", gameId)
@@ -66,7 +67,7 @@ public class HostBoardQuery {
                         GameState.valueOf(rs.getString("state")),
                         MatchFormat.valueOf(rs.getString("match_format")),
                         rs.getInt("min_sets"),
-                        rs.getBoolean("listed"),
+                        GameVisibility.valueOf(rs.getString("visibility")),
                         rs.getBoolean("venue_from_list")))
                 .optional();
         if (game.isEmpty()) {

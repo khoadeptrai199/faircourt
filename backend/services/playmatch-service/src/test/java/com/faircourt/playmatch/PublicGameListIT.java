@@ -2,6 +2,8 @@ package com.faircourt.playmatch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.faircourt.common.identity.IdentityToken;
+import com.faircourt.common.identity.IdentityTokenHeader;
 import com.faircourt.common.testsupport.JsonAllowlist;
 import com.faircourt.common.testsupport.TestDatabase;
 import java.net.URI;
@@ -142,7 +144,7 @@ class PublicGameListIT {
     private void insertGame(
             String code,
             UUID venue,
-            boolean listed,
+            String visibility,
             String state,
             String format,
             Instant startsAt,
@@ -151,9 +153,9 @@ class PublicGameListIT {
         jdbc.sql("""
                 INSERT INTO game (id, public_code, host_user_id, title, venue, starts_at, ends_at, court_count,
                   state, match_format, min_sets, price_male_min_vnd, price_male_max_vnd,
-                  price_female_min_vnd, price_female_max_vnd, venue_id, listed)
+                  price_female_min_vnd, price_female_max_vnd, venue_id, visibility)
                 VALUES (:id, :code, :host, 'Test game', 'Test venue', :startsAt, :endsAt, 2,
-                  :state, :format, 6, :maleMin, :maleMax, :femaleMin, :femaleMax, :venue, :listed)""")
+                  :state, :format, 6, :maleMin, :maleMax, :femaleMin, :femaleMax, :venue, :visibility)""")
                 .param("id", UUID.randomUUID())
                 .param("code", code)
                 .param("host", HOST)
@@ -166,13 +168,13 @@ class PublicGameListIT {
                 .param("femaleMin", price.femaleMin())
                 .param("femaleMax", price.femaleMax())
                 .param("venue", venue)
-                .param("listed", listed)
+                .param("visibility", visibility)
                 .update();
     }
 
     /** A listed, open doubles game at V1 without a price. */
     private void listed(String code, Instant startsAt, Instant endsAt) {
-        insertGame(code, v1, true, "OPEN", "DOUBLES", startsAt, endsAt, Price.NONE);
+        insertGame(code, v1, "EVERYONE", "OPEN", "DOUBLES", startsAt, endsAt, Price.NONE);
     }
 
     private HttpResponse<String> get(String path) throws Exception {
@@ -216,8 +218,8 @@ class PublicGameListIT {
     @Test
     void onlyListedOpenGamesThatHaveNotEndedAreReturned() throws Exception {
         listed("LISTED01", at(0, 18, 0), at(0, 20, 0));
-        insertGame("UNLISTED", v1, false, "OPEN", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
-        insertGame("CLOSED01", v1, true, "CLOSED", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
+        insertGame("UNLISTED", v1, "LINK_ONLY", "OPEN", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
+        insertGame("CLOSED01", v1, "EVERYONE", "CLOSED", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
         listed("ENDED001", at(-1, 18, 0), at(-1, 20, 0));
 
         HttpResponse<String> response = list();
@@ -229,7 +231,7 @@ class PublicGameListIT {
     @Test
     void aListedGameAtAnInactiveVenueIsNotReturned() throws Exception {
         listed("ACTIVE01", at(0, 18, 0), at(0, 20, 0));
-        insertGame("INACT001", v3, true, "OPEN", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
+        insertGame("INACT001", v3, "EVERYONE", "OPEN", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
 
         HttpResponse<String> response = list();
 
@@ -263,7 +265,7 @@ class PublicGameListIT {
     @Test
     void areasFilterByTheVenuesArea() throws Exception {
         listed("AT1", at(0, 18, 0), at(0, 20, 0));
-        insertGame("AT2", v2, true, "OPEN", "DOUBLES", at(0, 19, 0), at(0, 21, 0), Price.NONE);
+        insertGame("AT2", v2, "EVERYONE", "OPEN", "DOUBLES", at(0, 19, 0), at(0, 21, 0), Price.NONE);
 
         assertThat(codes(list("area", "District 1"))).containsExactly("AT1");
         assertThat(codes(list("area", "District 1", "area", "Bình Thạnh"))).containsExactly("AT1", "AT2");
@@ -271,8 +273,8 @@ class PublicGameListIT {
 
     @Test
     void formatFiltersSinglesAndDoubles() throws Exception {
-        insertGame("SINGLES1", v1, true, "OPEN", "SINGLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
-        insertGame("DOUBLES1", v1, true, "OPEN", "DOUBLES", at(0, 19, 0), at(0, 21, 0), Price.NONE);
+        insertGame("SINGLES1", v1, "EVERYONE", "OPEN", "SINGLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
+        insertGame("DOUBLES1", v1, "EVERYONE", "OPEN", "DOUBLES", at(0, 19, 0), at(0, 21, 0), Price.NONE);
 
         assertThat(codes(list("format", "SINGLES"))).containsExactly("SINGLES1");
         assertThat(codes(list("format", "DOUBLES"))).containsExactly("DOUBLES1");
@@ -280,11 +282,11 @@ class PublicGameListIT {
 
     @Test
     void maxPriceKeepsGamesWithoutAPriceAndGamesWhereEitherLinesLowerBoundFits() throws Exception {
-        insertGame("NOPRICE1", v1, true, "OPEN", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
+        insertGame("NOPRICE1", v1, "EVERYONE", "OPEN", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
         insertGame(
                 "MIDPRICE",
                 v1,
-                true,
+                "EVERYONE",
                 "OPEN",
                 "DOUBLES",
                 at(0, 19, 0),
@@ -293,7 +295,7 @@ class PublicGameListIT {
         insertGame(
                 "HIGHPRIC",
                 v1,
-                true,
+                "EVERYONE",
                 "OPEN",
                 "DOUBLES",
                 at(0, 20, 0),
@@ -328,7 +330,7 @@ class PublicGameListIT {
         insertGame(
                 "PRICED01",
                 v2,
-                true,
+                "EVERYONE",
                 "OPEN",
                 "DOUBLES",
                 at(0, 19, 0),
@@ -415,5 +417,177 @@ class PublicGameListIT {
         assertThat(list("date", "2026-12-14").statusCode()).isEqualTo(200);
         assertThat(list("maxPriceVnd", "10000000").statusCode()).isEqualTo(200);
         assertThat(list("area", "a".repeat(60)).statusCode()).isEqualTo(200);
+    }
+
+    // ---- Game visibility TC-01 to TC-09 --------------------------------------------------------------------------
+
+    private static final String SECRET = System.getenv("INTERNAL_TOKEN_SECRET");
+    private static final String LIST_PATH = "/api/v1/public/games";
+    private static final UUID MEMBER = UUID.randomUUID();
+
+    private static String tokenFor(UUID user) {
+        // The service runs on the fixed test clock, so the token is issued with the same clock.
+        return new IdentityToken(SECRET, Clock.fixed(NOW, ZoneOffset.UTC))
+                .issue(user, "playmatch-service", "GET", LIST_PATH);
+    }
+
+    private HttpResponse<String> getWithToken(String path, String token) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path));
+        if (token != null) {
+            request.header(IdentityTokenHeader.NAME, token);
+        }
+        return http.send(request.GET().build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> listAs(UUID user, String... nameValuePairs) throws Exception {
+        StringBuilder path = new StringBuilder(LIST_PATH);
+        for (int i = 0; i < nameValuePairs.length; i += 2) {
+            path.append(i == 0 ? '?' : '&')
+                    .append(nameValuePairs[i])
+                    .append('=')
+                    .append(URLEncoder.encode(nameValuePairs[i + 1], StandardCharsets.UTF_8));
+        }
+        return getWithToken(path.toString(), user == null ? null : tokenFor(user));
+    }
+
+    private void open(
+            String code, UUID venue, String level, String format, Instant startsAt, Instant endsAt, Price price) {
+        insertGame(code, venue, level, "OPEN", format, startsAt, endsAt, price);
+    }
+
+    /** The shared fixture: one open game per level today 18:00 at Venue One, plus closed ones. */
+    private void levelFixture() {
+        open("EVERY001", v1, "EVERYONE", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
+        open("SIGNED01", v1, "SIGNED_IN", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
+        open("LINKONLY", v1, "LINK_ONLY", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
+        insertGame("CLOSEDE1", v1, "EVERYONE", "CLOSED", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
+        insertGame("CLOSEDS1", v1, "SIGNED_IN", "CLOSED", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
+    }
+
+    @Test
+    void anonymousSeesOnlyEveryoneGames() throws Exception {
+        levelFixture();
+
+        HttpResponse<String> response = listAs(null);
+
+        assertThat(codes(response)).containsExactly("EVERY001");
+        assertThat(JSON.readTree(response.body()).get("more").asBoolean()).isFalse();
+    }
+
+    @Test
+    void aSignedInAccountSeesEveryoneAndSignedInGamesButNeverLinkOnly() throws Exception {
+        levelFixture();
+
+        assertThat(codes(listAs(MEMBER))).containsExactly("EVERY001", "SIGNED01");
+    }
+
+    @Test
+    void theHostOfASignedInAndALinkOnlyGameDoesNotSeeTheLinkOnlyGameInFindAGame() throws Exception {
+        levelFixture();
+
+        assertThat(codes(listAs(HOST))).containsExactly("EVERY001", "SIGNED01");
+    }
+
+    @Test
+    void everyFilterAppliesToBothCallersAndTheAnonymousAnswerIsTheAccountAnswerWithoutSignedInGames() throws Exception {
+        open("SIGNED02", v1, "SIGNED_IN", "SINGLES", at(1, 18, 0), at(1, 20, 0), new Price(50000, 50000, null, null));
+        open("EVERY002", v2, "EVERYONE", "DOUBLES", at(1, 19, 0), at(1, 21, 0), Price.NONE);
+        String tomorrow = TODAY.plusDays(1).toString();
+        List<String[]> filters = List.of(
+                new String[] {"area", "District 1"},
+                new String[] {"format", "SINGLES"},
+                new String[] {"date", tomorrow},
+                new String[] {"date", tomorrow, "from", "17:00"},
+                new String[] {"maxPriceVnd", "60000"});
+
+        for (String[] filter : filters) {
+            List<String> anonymous = codes(listAs(null, filter));
+            List<String> accountWithoutSignedIn = new ArrayList<>(codes(listAs(MEMBER, filter)));
+            accountWithoutSignedIn.remove("SIGNED02");
+
+            assertThat(anonymous).as(String.join(",", filter)).isEqualTo(accountWithoutSignedIn);
+        }
+        assertThat(codes(listAs(null, "area", "District 1"))).isEmpty();
+        assertThat(codes(listAs(MEMBER, "area", "District 1"))).containsExactly("SIGNED02");
+        assertThat(codes(listAs(null, "format", "SINGLES"))).isEmpty();
+        assertThat(codes(listAs(MEMBER, "format", "SINGLES"))).containsExactly("SIGNED02");
+        assertThat(codes(listAs(null, "maxPriceVnd", "60000"))).containsExactly("EVERY002");
+        assertThat(codes(listAs(MEMBER, "maxPriceVnd", "60000"))).containsExactly("SIGNED02", "EVERY002");
+    }
+
+    @Test
+    void theHundredGameCapAndMoreAreCountedAfterTheLevelFilter() throws Exception {
+        for (int i = 0; i < 100; i++) {
+            open(String.format("SGN%03d", i), v1, "SIGNED_IN", "DOUBLES", at(1, 8, 0), at(1, 9, 0), Price.NONE);
+        }
+        open("EVERY001", v1, "EVERYONE", "DOUBLES", at(1, 20, 0), at(1, 21, 0), Price.NONE);
+
+        HttpResponse<String> anonymous = listAs(null);
+        HttpResponse<String> account = listAs(MEMBER);
+
+        assertThat(codes(anonymous)).containsExactly("EVERY001");
+        assertThat(JSON.readTree(anonymous.body()).get("more").asBoolean()).isFalse();
+        assertThat(codes(account)).hasSize(101 - 1).doesNotContain("EVERY001");
+        assertThat(JSON.readTree(account.body()).get("more").asBoolean()).isTrue();
+    }
+
+    @Test
+    void closedEndedAndInactiveVenueGamesAreInNeitherAnswerAtAnyLevel() throws Exception {
+        levelFixture();
+        open("ENDEDEV1", v1, "EVERYONE", "DOUBLES", at(-1, 18, 0), at(-1, 20, 0), Price.NONE);
+        open("INACTEV1", v3, "EVERYONE", "DOUBLES", at(0, 18, 0), at(0, 20, 0), Price.NONE);
+
+        for (HttpResponse<String> response : List.of(listAs(null), listAs(MEMBER))) {
+            assertThat(codes(response)).doesNotContain("CLOSEDE1", "CLOSEDS1", "ENDEDEV1", "INACTEV1");
+        }
+    }
+
+    @Test
+    void bothAnswersCarryOnlyTheUnchangedFieldsAndNoLevelIdOrHost() throws Exception {
+        open("EVERY001", v1, "EVERYONE", "DOUBLES", at(0, 18, 0), at(0, 20, 0), new Price(75000, 85000, null, null));
+        open("SIGNED01", v1, "SIGNED_IN", "DOUBLES", at(0, 19, 0), at(0, 21, 0), new Price(75000, 85000, 65000, 75000));
+
+        for (HttpResponse<String> response : List.of(listAs(null), listAs(MEMBER))) {
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+            JsonAllowlist.assertOnlyFields(response.body(), LIST_FIELDS.toArray(String[]::new));
+            assertThat(response.body())
+                    .doesNotContain("visibility", "SIGNED_IN", "LINK_ONLY", "gameId", "hostUserId", HOST.toString());
+        }
+    }
+
+    @Test
+    void theVenueRouteIgnoresTheTokenAndHoldsNoGameData() throws Exception {
+        levelFixture();
+
+        HttpResponse<String> anonymous = getWithToken("/api/v1/public/venues", null);
+        HttpResponse<String> account = getWithToken("/api/v1/public/venues", tokenFor(MEMBER));
+
+        assertThat(anonymous.statusCode()).isEqualTo(200);
+        assertThat(account.statusCode()).isEqualTo(200);
+        assertThat(account.body()).isEqualTo(anonymous.body());
+        JsonAllowlist.assertOnlyFields(anonymous.body(), VENUE_FIELDS.toArray(String[]::new));
+        assertThat(anonymous.body()).doesNotContain("EVERY001", "SIGNED01", "LINKONLY", "Test game");
+    }
+
+    @Test
+    void noAnonymousAnswerContainsASignedInOrLinkOnlyGameOrItsTitle() throws Exception {
+        levelFixture();
+        jdbc.sql("UPDATE game SET title = 'Hidden signed title' WHERE public_code = 'SIGNED01'")
+                .update();
+        jdbc.sql("UPDATE game SET title = 'Hidden link title' WHERE public_code = 'LINKONLY'")
+                .update();
+        List<HttpResponse<String>> answers = new ArrayList<>(List.of(
+                listAs(null),
+                listAs(null, "area", "District 1"),
+                listAs(null, "format", "DOUBLES"),
+                listAs(null, "date", TODAY.toString()),
+                listAs(null, "date", TODAY.toString(), "from", "17:00"),
+                listAs(null, "maxPriceVnd", "60000"),
+                getWithToken("/api/v1/public/venues", null)));
+
+        for (HttpResponse<String> response : answers) {
+            assertThat(response.body())
+                    .doesNotContain("SIGNED01", "LINKONLY", "Hidden signed title", "Hidden link title");
+        }
     }
 }

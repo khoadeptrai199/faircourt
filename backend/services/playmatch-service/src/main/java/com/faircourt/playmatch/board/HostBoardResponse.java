@@ -2,6 +2,7 @@ package com.faircourt.playmatch.board;
 
 import com.faircourt.playmatch.attendance.AttendanceState;
 import com.faircourt.playmatch.game.GameState;
+import com.faircourt.playmatch.game.GameVisibility;
 import com.faircourt.playmatch.game.MatchFormat;
 import com.faircourt.playmatch.match.MatchState;
 import java.time.Instant;
@@ -25,7 +26,7 @@ public record HostBoardResponse(Instant asOf, Game game, List<Player> players, L
             GameState state,
             MatchFormat matchFormat,
             int minSets,
-            boolean listed,
+            GameVisibility visibility,
             boolean venueFromList) {}
 
     /** {@code kind}, {@code band} and {@code bandStatus} are null when player-service did not know the player. */

@@ -1,4 +1,4 @@
 package com.faircourt.playmatch.game;
 
-/** Answer of the listing switch: the stored value (host audience). */
-public record HostListingResponse(boolean listed) {}
+/** Answer of the visibility change: the stored level (host audience). */
+public record HostListingResponse(GameVisibility visibility) {}

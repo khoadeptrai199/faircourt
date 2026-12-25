@@ -389,73 +389,145 @@ class CreateGameIT {
         return id;
     }
 
-    @Test
-    void aVenueFromTheListStoresItsNameAndIdAndAListedGameAppearsInTheList() throws Exception {
-        UUID venue = insertVenue("Venue One", true);
-        ObjectNode body = validBody();
-        body.remove("venue");
-        body.put("venueId", venue.toString());
-        body.put("listed", true);
-
-        HttpResponse<String> response = create(body);
-
-        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
-        Map<String, Object> row = onlyRow();
-        assertThat(row.get("venue")).isEqualTo("Venue One");
-        assertThat(row.get("venue_id")).isEqualTo(venue);
-        assertThat(row.get("listed")).isEqualTo(true);
-        String code = JSON.readTree(response.body()).get("publicCode").asString();
-        HttpResponse<String> list = get("/api/v1/public/games", null);
-        assertThat(list.statusCode()).as(list.body()).isEqualTo(200);
-        assertThat(list.body()).contains(code, "Venue One");
+    private static String codeOf(HttpResponse<String> response) {
+        return JSON.readTree(response.body()).get("publicCode").asString();
     }
 
-    @Test
-    void aVenueFromTheListWithoutListedIsNotListed() throws Exception {
-        UUID venue = insertVenue("Venue One", true);
-        ObjectNode body = validBody();
-        body.put("venueId", venue.toString());
-
-        HttpResponse<String> response = create(body);
-
-        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
-        Map<String, Object> row = onlyRow();
-        assertThat(row.get("listed")).isEqualTo(false);
-        assertThat(row.get("venue_id")).isEqualTo(venue);
-        String code = JSON.readTree(response.body()).get("publicCode").asString();
-        assertThat(get("/api/v1/public/games", null).body()).doesNotContain(code);
+    private String storedVisibility(String code) {
+        return jdbc.sql("SELECT visibility FROM game WHERE public_code = :code")
+                .param("code", code)
+                .query(String.class)
+                .single();
     }
 
+    /** TC-14: a missing or null level, with or without a venue from the list, is Link only and never listed. */
     @Test
-    void listedWithoutAVenueAnUnknownVenueAndAnInactiveVenueAre400AndWriteNoRow() throws Exception {
-        UUID inactive = insertVenue("Closed Venue", false);
-        ObjectNode listedWithoutVenue = validBody();
-        listedWithoutVenue.put("listed", true);
-        ObjectNode unknown = validBody();
-        unknown.put("venueId", UUID.randomUUID().toString());
-        ObjectNode inactiveVenue = validBody();
-        inactiveVenue.put("venueId", inactive.toString());
-        ObjectNode noVenueAtAll = validBody();
-        noVenueAtAll.remove("venue");
+    void aGameWithoutALevelIsLinkOnlyAndNeverAppearsInAnyList() throws Exception {
+        UUID venue = insertVenue("Venue One", true);
+        ObjectNode freeText = validBody();
+        ObjectNode fromList = validBody();
+        fromList.put("venueId", venue.toString());
+        ObjectNode nullLevel = validBody();
+        nullLevel.put("venueId", venue.toString());
+        nullLevel.putNull("visibility");
 
-        for (ObjectNode body : new ObjectNode[] {listedWithoutVenue, unknown, inactiveVenue, noVenueAtAll}) {
+        for (ObjectNode body : new ObjectNode[] {freeText, fromList, nullLevel}) {
             HttpResponse<String> response = create(body);
 
-            assertThat(response.statusCode()).as(response.body()).isEqualTo(400);
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+            String code = codeOf(response);
+            assertThat(storedVisibility(code)).isEqualTo("LINK_ONLY");
+            assertThat(get("/api/v1/public/games", null).body()).doesNotContain(code);
+            assertThat(get("/api/v1/public/games", token(host, "GET", "/api/v1/public/games"))
+                            .body())
+                    .doesNotContain(code);
+        }
+    }
+
+    /** TC-15: the chosen level is stored; the lists show it per caller. */
+    @Test
+    void aVenueFromTheListWithSignedInOrEveryoneStoresTheLevelAndAppearsInTheRightLists() throws Exception {
+        UUID venue = insertVenue("Venue One", true);
+        ObjectNode signedIn = validBody();
+        signedIn.remove("venue");
+        signedIn.put("venueId", venue.toString());
+        signedIn.put("visibility", "SIGNED_IN");
+        ObjectNode everyone = validBody();
+        everyone.remove("venue");
+        everyone.put("venueId", venue.toString());
+        everyone.put("visibility", "EVERYONE");
+
+        HttpResponse<String> first = create(signedIn);
+        HttpResponse<String> second = create(everyone);
+
+        assertThat(first.statusCode()).as(first.body()).isEqualTo(201);
+        assertThat(second.statusCode()).as(second.body()).isEqualTo(201);
+        String signedInCode = codeOf(first);
+        String everyoneCode = codeOf(second);
+        assertThat(storedVisibility(signedInCode)).isEqualTo("SIGNED_IN");
+        assertThat(storedVisibility(everyoneCode)).isEqualTo("EVERYONE");
+        assertThat(jdbc.sql("SELECT venue FROM game WHERE public_code = :c")
+                        .param("c", everyoneCode)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("Venue One");
+        String anonymous = get("/api/v1/public/games", null).body();
+        assertThat(anonymous).contains(everyoneCode).doesNotContain(signedInCode);
+        String account = get("/api/v1/public/games", token(host, "GET", "/api/v1/public/games"))
+                .body();
+        assertThat(account).contains(everyoneCode, signedInCode);
+    }
+
+    /** TC-16: a shown level without a usable venue, and an invalid level, are 400 and write no row. */
+    @Test
+    void shownLevelsWithoutAnActiveVenueAndInvalidLevelsAre400AndWriteNoRow() throws Exception {
+        UUID inactive = insertVenue("Closed Venue", false);
+        UUID active = insertVenue("Venue One", true);
+        List<ObjectNode> bodies = new java.util.ArrayList<>();
+        for (String level : new String[] {"SIGNED_IN", "EVERYONE"}) {
+            ObjectNode noVenue = validBody();
+            noVenue.put("visibility", level);
+            bodies.add(noVenue);
+        }
+        ObjectNode inactiveEveryone = validBody();
+        inactiveEveryone.put("venueId", inactive.toString());
+        inactiveEveryone.put("visibility", "EVERYONE");
+        bodies.add(inactiveEveryone);
+        ObjectNode unknownVenue = validBody();
+        unknownVenue.put("venueId", UUID.randomUUID().toString());
+        bodies.add(unknownVenue);
+        ObjectNode noVenueAtAll = validBody();
+        noVenueAtAll.remove("venue");
+        bodies.add(noVenueAtAll);
+        for (String bad : new String[] {"PUBLIC", "everyone"}) {
+            ObjectNode body = validBody();
+            body.put("venueId", active.toString());
+            body.put("visibility", bad);
+            bodies.add(body);
+        }
+        ObjectNode number = validBody();
+        number.put("venueId", active.toString());
+        number.put("visibility", 1);
+        bodies.add(number);
+
+        for (ObjectNode body : bodies) {
+            HttpResponse<String> response = create(body);
+
+            assertThat(response.statusCode())
+                    .as(body.toString() + " " + response.body())
+                    .isEqualTo(400);
             assertThat(response.body()).contains("\"code\":\"VALIDATION_FAILED\"");
         }
         assertThat(gameCount()).isZero();
     }
 
+    /** TC-17: the old field is ignored; it never widens the level. */
     @Test
-    void anOldBodyWithAFreeTextVenueStillWorksAndIsNotListed() throws Exception {
+    void theOldListedFieldIsIgnoredAndTheGameIsLinkOnly() throws Exception {
+        UUID venue = insertVenue("Venue One", true);
+        ObjectNode withVenue = validBody();
+        withVenue.put("venueId", venue.toString());
+        withVenue.put("listed", true);
+        ObjectNode freeText = validBody();
+        freeText.put("listed", true);
+
+        for (ObjectNode body : new ObjectNode[] {withVenue, freeText}) {
+            HttpResponse<String> response = create(body);
+
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+            assertThat(storedVisibility(codeOf(response))).isEqualTo("LINK_ONLY");
+        }
+    }
+
+    @Test
+    void anOldBodyWithAFreeTextVenueStillWorksAndIsLinkOnly() throws Exception {
         HttpResponse<String> response = create(validBody());
 
         assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
         Map<String, Object> row = onlyRow();
         assertThat(row.get("venue")).isEqualTo("Lan Anh Club, District 10");
         assertThat(row.get("venue_id")).isNull();
-        assertThat(row.get("listed")).isEqualTo(false);
+        assertThat(row.get("visibility")).isEqualTo("LINK_ONLY");
     }
 
     // ---- TC-13, TC-14 -------------------------------------------------------------------------------------------

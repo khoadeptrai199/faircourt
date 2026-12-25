@@ -1,6 +1,7 @@
 import type {
   CreateGameInput,
   CreateGamePriceLine,
+  GameVisibility,
   MatchFormat,
 } from '../../api/types'
 
@@ -18,7 +19,7 @@ export type FormValues = {
   title: string
   venue: string
   venueId: string // '' = other venue (free text)
-  listed: boolean
+  visibility: GameVisibility
   day: string
   starts: string
   ends: string
@@ -32,7 +33,7 @@ export type FormValues = {
 export type FieldKey =
   | 'title'
   | 'venue'
-  | 'listed'
+  | 'visibility'
   | 'day'
   | 'starts'
   | 'ends'
@@ -54,7 +55,7 @@ export type FieldErrors = Partial<Record<FieldKey, FieldError>>
 export const FIELD_ORDER: FieldKey[] = [
   'title',
   'venue',
-  'listed',
+  'visibility',
   'day',
   'starts',
   'ends',
@@ -79,7 +80,7 @@ export function initialValues(): FormValues {
     title: '',
     venue: '',
     venueId: '',
-    listed: false,
+    visibility: 'LINK_ONLY',
     day: todayInVietnam(),
     starts: '18:00',
     ends: '21:00',
@@ -175,9 +176,9 @@ export function validate(
     if (venue === '') errors.venue = { kind: 'required' }
     else if (venue.length > 160) errors.venue = { kind: 'tooLong', max: 160 }
   }
-  // Show in Discovery needs a venue from the list (design section 7).
-  if (values.listed && values.venueId === '') {
-    errors.listed = { kind: 'listedNeedsVenue' }
+  // Anything wider than Link only needs a venue from the list (design section 7).
+  if (values.visibility !== 'LINK_ONLY' && values.venueId === '') {
+    errors.visibility = { kind: 'listedNeedsVenue' }
   }
 
   if (values.day === '') errors.day = { kind: 'required' }
@@ -216,7 +217,7 @@ export function toInput(values: FormValues): CreateGameInput | null {
   return {
     title: values.title.trim(),
     ...(values.venueId
-      ? { venueId: values.venueId, listed: values.listed }
+      ? { venueId: values.venueId, visibility: values.visibility }
       : { venue: values.venue.trim() }),
     startsAt: instants.startsAt,
     endsAt: instants.endsAt,

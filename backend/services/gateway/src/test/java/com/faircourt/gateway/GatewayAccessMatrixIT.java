@@ -619,4 +619,117 @@ class GatewayAccessMatrixIT extends GuestTestBase {
                         "bad", Set.of(HttpMethod.GET), "/internal/v1/**", RouteAccess.PUBLIC, "http://x"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    // ---- Game visibility TC-30 to TC-32 ---------------------------------------------------------------------
+
+    private static final String LIST = "/api/v1/public/games";
+    private static final String LIST_QUERY = "?date=2026-12-01&area=District%201";
+
+    private List<StubService.Received> listCalls() {
+        return STUB.received().stream().filter(r -> r.path().equals(LIST)).toList();
+    }
+
+    private static boolean hasHeader(StubService.Received call, String name) {
+        List<String> values = call.headers().get(name);
+        return values != null && !values.isEmpty();
+    }
+
+    /** One list call: 200, forwarded once more with the query unchanged; returns the forwarded request. */
+    private StubService.Received callList() throws Exception {
+        int before = listCalls().size();
+
+        HttpResponse<String> response = get(LIST + LIST_QUERY);
+
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        assertThat(listCalls()).hasSize(before + 1);
+        StubService.Received call = listCalls().getLast();
+        assertThat(call.query()).isEqualTo("date=2026-12-01&area=District 1");
+        assertThat(hasHeader(call, "Cookie")).as("no Cookie forwarded").isFalse();
+        return call;
+    }
+
+    /** TC-30: anonymous and guest-only get no token; an account gets one bound to the list; never a cookie. */
+    @Test
+    void theGameListGetsAnIdentityTokenOnlyWhenAnAccountIsSignedIn() throws Exception {
+        StubService.Received anonymous = callList();
+        HttpResponse<String> anonymousAnswer = get(LIST + LIST_QUERY);
+        assertThat(hasHeader(anonymous, IdentityTokenHeader.NAME)).isFalse();
+        assertThat(anonymousAnswer.headers().allValues("Set-Cookie")).isEmpty();
+        assertThat(anonymousAnswer.headers().allValues("Cache-Control")).containsExactly("no-store");
+
+        HttpResponse<String> checkIn = checkIn(OPEN_CODE, guestJson("Mai"));
+        assertThat(checkIn.statusCode()).as(checkIn.body()).isEqualTo(201);
+        StubService.Received guest = callList();
+        HttpResponse<String> guestAnswer = get(LIST + LIST_QUERY);
+        assertThat(hasHeader(guest, IdentityTokenHeader.NAME)).isFalse();
+        assertThat(guestAnswer.headers().allValues("Set-Cookie")).isEmpty();
+
+        signIn();
+        HttpResponse<String> signedInAnswer = get(LIST + LIST_QUERY);
+        assertThat(signedInAnswer.headers().allValues("Cache-Control")).containsExactly("no-store");
+        StubService.Received host = callList();
+        List<String> hostTokens = host.headers().get(IdentityTokenHeader.NAME);
+        assertThat(hostTokens).hasSize(1);
+        assertThat(tokens.verify(hostTokens.getFirst(), PLAYMATCH, "GET", LIST))
+                .contains(new CallerIdentity.Account(UUID.fromString(StubService.ACCOUNT_USER_ID)));
+        assertThat(tokens.verify(hostTokens.getFirst(), PLAYMATCH, "GET", "/api/v1/host/games"))
+                .isEmpty();
+        String listingPath = "/api/v1/host/games/" + StubService.OPEN_GAME_ID + "/listing";
+        assertThat(tokens.verify(hostTokens.getFirst(), PLAYMATCH, "PATCH", listingPath))
+                .isEmpty();
+        assertThat(tokens.verify(hostTokens.getFirst(), "auth-service", "GET", LIST))
+                .isEmpty();
+
+        newBrowser();
+        HttpResponse<String> login = postJson(
+                "/api/v1/auth/login",
+                loginJson(StubService.OTHER_EMAIL_PREFIX + "x@faircourt.local", StubService.ACCOUNT_PASSWORD),
+                bootstrap());
+        assertThat(login.statusCode()).as(login.body()).isEqualTo(200);
+        StubService.Received other = callList();
+        List<String> otherTokens = other.headers().get(IdentityTokenHeader.NAME);
+        assertThat(otherTokens).hasSize(1);
+        assertThat(tokens.verify(otherTokens.getFirst(), PLAYMATCH, "GET", LIST))
+                .contains(new CallerIdentity.Account(UUID.fromString(StubService.OTHER_ACCOUNT_USER_ID)));
+    }
+
+    /** TC-31: a client-sent identity header never reaches the service; the gateway's own token is the only one. */
+    @Test
+    void aForgedIdentityHeaderOnTheGameListIsDroppedForAnonymousAndReplacedForASignedInCaller() throws Exception {
+        String forged = tokens.issue(UUID.randomUUID(), PLAYMATCH, "GET", LIST);
+
+        HttpResponse<String> anonymous = send("GET", LIST + LIST_QUERY, Map.of(IdentityTokenHeader.NAME, forged));
+
+        assertThat(anonymous.statusCode()).isEqualTo(200);
+        assertThat(hasHeader(listCalls().getLast(), IdentityTokenHeader.NAME)).isFalse();
+
+        signIn();
+        HttpResponse<String> account = send("GET", LIST + LIST_QUERY, Map.of(IdentityTokenHeader.NAME, forged));
+
+        assertThat(account.statusCode()).isEqualTo(200);
+        List<String> values = listCalls().getLast().headers().get(IdentityTokenHeader.NAME);
+        assertThat(values).hasSize(1).doesNotContain(forged);
+        assertThat(tokens.verify(values.getFirst(), PLAYMATCH, "GET", LIST))
+                .contains(new CallerIdentity.Account(UUID.fromString(StubService.ACCOUNT_USER_ID)));
+    }
+
+    /** TC-32: the optional token is on the list route only; other public routes and write methods are unchanged. */
+    @Test
+    void theOtherPublicRoutesNeverCarryATokenAndWritesOnTheListAreNeverForwarded() throws Exception {
+        signIn();
+
+        assertThat(get("/api/v1/public/games/FRI7Q2K9").statusCode()).isEqualTo(200);
+        assertThat(get("/api/v1/public/venues").statusCode()).isEqualTo(200);
+
+        assertThat(STUB.received())
+                .filteredOn(r -> r.path().equals("/api/v1/public/games/FRI7Q2K9")
+                        || r.path().equals("/api/v1/public/venues"))
+                .hasSize(2)
+                .noneMatch(r -> hasHeader(r, IdentityTokenHeader.NAME));
+        Map<String, String> csrfHeader = bootstrap();
+        for (String method : new String[] {"POST", "PUT", "PATCH", "DELETE"}) {
+            assertThat(send(method, LIST, csrfHeader).statusCode()).as(method).isIn(401, 403);
+        }
+        assertThat(listCalls()).isEmpty();
+    }
 }

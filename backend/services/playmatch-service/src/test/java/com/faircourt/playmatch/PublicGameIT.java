@@ -204,4 +204,32 @@ class PublicGameIT {
         assertThat(jdbc.sql("SELECT count(*) FROM game").query(Long.class).single())
                 .isEqualTo(1);
     }
+
+    /** Game visibility TC-25: the link answers at every level, with no level in the body. */
+    @Test
+    void theGamePageAnswersForEveryVisibilityLevelAndShowsNoLevel() throws Exception {
+        UUID venue = UUID.randomUUID();
+        jdbc.sql("""
+				INSERT INTO venue (id, name, address, area, latitude, longitude)
+				VALUES (:id, 'Venue One', '1 Test Street', 'District 1', 10.776, 106.700)""").param("id", venue).update();
+        String[][] levels = {{"LINKONLY", "LINK_ONLY"}, {"SIGNED01", "SIGNED_IN"}, {"EVERY001", "EVERYONE"}};
+        for (String[] level : levels) {
+            insertGame(level[0], "OPEN", "DOUBLES", Price.NONE);
+            jdbc.sql("UPDATE game SET venue_id = :venue, visibility = :level WHERE public_code = :code")
+                    .param("venue", venue)
+                    .param("level", level[1])
+                    .param("code", level[0])
+                    .update();
+        }
+
+        for (String[] level : levels) {
+            HttpResponse<String> response = get("/api/v1/public/games/" + level[0]);
+
+            assertThat(response.statusCode())
+                    .as(level[1] + " " + response.body())
+                    .isEqualTo(200);
+            JsonAllowlist.assertOnlyFields(response.body(), ALLOWED);
+            assertThat(response.body()).doesNotContain("visibility", level[1]);
+        }
+    }
 }
