@@ -2,6 +2,7 @@
 
 Status: PROPOSED (2026-11-17; sprint plan rewritten the same day for microservices, OD-17). Sprint content follows the blueprint §17 build order; open decisions below need the owner.
 Progress (2026-12-07): sprints S00–S07 are `DONE` (board: [README.md](README.md)); only OD-12 is still open. 2026-12-10: next steps after S07 planned in section 4.1 (later backlog L-29…L-40, decisions OD-32…OD-39, all decided except OD-38 which waits for a lawyer). Section 1 is the 2026-11-17 snapshot and is kept as history.
+Stopped for the year (2026-12-28): Security baseline (F27) and Public signup (F29) are `DONE` (Public signup's visual check AC-08 still open); Game visibility (F30) is `IN_REVIEW` on branch `feature/game-visibility` (pipeline green, reviews done; waits for the owner's visual look, the `CLAUDE.md` line and the PR); Staging deployment (F28) is `IN_PROGRESS` and waits for the owner to buy the server. Next in section 4.1: "Sign in with Google" design (Opus, `design-architect` agent). Still open: OD-12 (version label), OD-38 (legal form, waits for a lawyer).
 Board: [README.md](README.md) · System design: [architecture/system-design.md](architecture/system-design.md)
 
 ## 1. Where the project is (repository scan, 2026-11-17)
